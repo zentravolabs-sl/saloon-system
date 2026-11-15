@@ -44,8 +44,8 @@ import {
   HandCoins,
   Home,
   Search,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react";
 import { SalonStatusProvider, useSalonStatus } from "@/context/SalonStatusContext";
@@ -97,20 +97,6 @@ const ICONS: Record<IconName, LucideIcon> = {
   settings: Settings,
   profile: UserCircle,
 };
-
-const INVENTORY_SUB_ITEMS = [
-  { label: "Products", href: "/admin/inventory" },
-  { label: "Stock", href: "/admin/inventory/stock" },
-  { label: "Low Stock", href: "/admin/inventory/low-stock" },
-  { label: "History", href: "/admin/inventory/history" },
-] as const;
-
-function isInventorySubActive(pathname: string, href: string): boolean {
-  if (href === "/admin/inventory") {
-    return pathname === "/admin/inventory" || pathname === "/admin/inventory/products";
-  }
-  return pathname === href || pathname.startsWith(href + "/");
-}
 
 function isSidebarItemActive(
   pathname: string,
@@ -302,15 +288,6 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
               <div className="absolute inset-x-0 top-0 h-1/2 bg-white/15 rounded-t-[14px]" />
               <Scissors className="w-5 h-5 -rotate-90 relative z-10" strokeWidth={2.2} />
             </Link>
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#475569] hover:text-[#6D28D9] hover:bg-[#F5F3FF] transition-colors cursor-pointer"
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
-            >
-              <PanelLeftOpen className="w-5 h-5" />
-            </button>
           </div>
         ) : (
           <div className="p-5 border-b border-[#EEF2F6] flex items-center justify-between gap-2">
@@ -346,17 +323,23 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
             </Link>
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#475569] hover:text-[#6D28D9] hover:bg-[#F5F3FF] transition-colors cursor-pointer"
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
-            >
-              <PanelLeftClose className="w-5 h-5" />
-            </button>
           </div>
         )}
+
+        {/* Floating edge collapse toggle */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          className="absolute top-7 -right-3.5 z-50 w-7 h-7 rounded-full bg-white border border-[#E2E8F0] shadow-[0_2px_8px_rgba(15,23,42,0.12)] flex items-center justify-center text-[#6D28D9] hover:bg-[#6D28D9] hover:text-white hover:border-[#6D28D9] transition-colors cursor-pointer"
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isCollapsed ? (
+            <ChevronRight className="w-4 h-4" />
+          ) : (
+            <ChevronLeft className="w-4 h-4" />
+          )}
+        </button>
 
         {/* Navigation Links */}
         <nav
@@ -404,100 +387,10 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                   <Icon className="w-4 h-4 shrink-0" strokeWidth={2.2} />
                   <span className="truncate">{item.label}</span>
                 </Link>
-                {item.href === "/admin/inventory" && (
-                  <div className="ml-4 pl-3 border-l-2 border-[#E2E8F0] space-y-0.5">
-                    {INVENTORY_SUB_ITEMS.map((sub) => {
-                      const subActive = isInventorySubActive(pathname, sub.href);
-                      return (
-                        <Link
-                          key={sub.href}
-                          href={sub.href}
-                          className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                            subActive
-                              ? "bg-[#F5F3FF] text-[#6D28D9] font-bold"
-                              : "text-[#64748B] hover:text-[#6D28D9] hover:bg-[#F8FAFC]"
-                          }`}
-                        >
-                          {sub.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })}
         </nav>
-
-        {/* Sidebar Footer User Profile */}
-        {isCollapsed ? (
-          <div className="p-3 border-t border-[#EEF2F6] flex flex-col items-center gap-2">
-            <img
-              src={userAvatar}
-              alt={userName}
-              title={`${userName} (${salonName})`}
-              className="w-9 h-9 rounded-full object-cover border border-[#E2E8F0] shadow-xs"
-            />
-            {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => signOut({ callbackUrl: "/auth/login" })}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#EF4444] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
-                title="Sign Out"
-                aria-label="Sign Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            ) : (
-              <Link
-                href="/auth/login"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#6D28D9] hover:bg-[#F5F3FF] transition-colors"
-                title="Sign In"
-                aria-label="Sign In"
-              >
-                <LogIn className="w-4 h-4" />
-              </Link>
-            )}
-          </div>
-        ) : (
-          <div className="p-3.5 border-t border-[#EEF2F6] flex items-center justify-between gap-2 bg-[#F8FAFC]/70">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <img
-                src={userAvatar}
-                alt={userName}
-                className="w-9 h-9 rounded-full object-cover border border-white shadow-xs shrink-0"
-              />
-              <div className="min-w-0 leading-tight">
-                <p className="text-xs font-extrabold text-[#0F172A] truncate">
-                  {userName}
-                </p>
-                <p className="text-[11px] font-medium text-[#64748B] truncate">
-                  {salonName}
-                </p>
-              </div>
-            </div>
-            {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => signOut({ callbackUrl: "/auth/login" })}
-                className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-xl text-[#EF4444] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
-                title="Sign Out"
-                aria-label="Sign Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            ) : (
-              <Link
-                href="/auth/login"
-                className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-xl text-[#6D28D9] hover:bg-[#F5F3FF] transition-colors"
-                title="Sign In"
-                aria-label="Sign In"
-              >
-                <LogIn className="w-4 h-4" />
-              </Link>
-            )}
-          </div>
-        )}
       </aside>
 
       {/* ================================================================== */}
@@ -559,27 +452,6 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                       <Icon className="w-4 h-4 shrink-0" />
                       <span>{item.label}</span>
                     </Link>
-                    {item.href === "/admin/inventory" && (
-                      <div className="ml-4 pl-3 border-l-2 border-[#E2E8F0] space-y-0.5">
-                        {INVENTORY_SUB_ITEMS.map((sub) => {
-                          const subActive = isInventorySubActive(pathname, sub.href);
-                          return (
-                            <Link
-                              key={sub.href}
-                              href={sub.href}
-                              onClick={() => setMobileMenuOpen(false)}
-                              className={`block px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                                subActive
-                                  ? "bg-[#F5F3FF] text-[#6D28D9] font-bold"
-                                  : "text-[#64748B] hover:text-[#6D28D9] hover:bg-[#F8FAFC]"
-                              }`}
-                            >
-                              {sub.label}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -612,51 +484,6 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                 <Menu className="w-5 h-5" />
               </button>
 
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                className="hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-[0_4px_18px_rgba(15,23,42,0.04)] text-[#0F172A] hover:text-[#6D28D9] transition-colors cursor-pointer"
-                title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              >
-                {isCollapsed ? (
-                  <PanelLeftOpen className="w-5 h-5" />
-                ) : (
-                  <PanelLeftClose className="w-5 h-5" />
-                )}
-              </button>
-
-              <Link href="/admin/dashboard" className="flex items-center gap-3 shrink-0">
-                <div className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#A855F7] via-[#7C3AED] to-[#6D28D9] flex items-center justify-center text-white shadow-[0_6px_16px_rgba(124,58,237,0.32)] shrink-0 relative overflow-hidden lg:hidden">
-                  <div className="absolute inset-x-0 top-0 h-1/2 bg-white/15 rounded-t-[14px]" />
-                  <Scissors className="w-5 h-5 -rotate-90 relative z-10" strokeWidth={2.2} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[20px] sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight leading-none">
-                      Zentravo
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#5B21B6] text-white leading-none">
-                      SaaS
-                    </span>
-                  </div>
-                  <p className="text-[12px] font-medium text-[#475569] mt-1 leading-none">
-                    Salon &amp; Barber Cloud
-                  </p>
-                </div>
-              </Link>
-            </div>
-
-            {/* Center: Search Bar */}
-            <div className="hidden md:flex items-center gap-2.5 bg-white/95 border border-white rounded-full px-4 py-2.5 shadow-[0_4px_18px_rgba(15,23,42,0.04)] w-full max-w-[390px] lg:max-w-[430px]">
-              <Search className="w-4 h-4 text-[#1E1B4B] shrink-0" strokeWidth={2.4} />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search bookings, customers, services..."
-                className="w-full bg-transparent text-[13px] font-medium text-[#0F172A] placeholder:text-[#64748B] focus:outline-none"
-              />
             </div>
 
             {/* Right: Actions + Date Pill + Notification Bell + Logged-in User */}
@@ -682,40 +509,11 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                   </button>
                 ))}
 
-              <label className="sr-only" htmlFor="lang-select">
-                {t("common.language")}
-              </label>
-              <select
-                id="lang-select"
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as Locale)}
-                className="hidden lg:inline-block h-10 rounded-2xl bg-white/95 border border-white shadow-[0_4px_18px_rgba(15,23,42,0.04)] text-xs font-bold px-3 text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-violet-500/20 cursor-pointer"
-              >
-                {LOCALES.map((l) => (
-                  <option
-                    key={l.code}
-                    value={l.code}
-                    className="bg-white text-[#0F172A]"
-                  >
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-
               {/* Date Pill */}
               <div className="hidden sm:inline-flex items-center gap-2.5 bg-white/95 border border-white rounded-2xl px-4 py-2.5 shadow-[0_4px_18px_rgba(15,23,42,0.04)] text-[13px] font-bold text-[#0F172A]">
                 <Calendar className="w-4 h-4 text-[#0F172A]" strokeWidth={2.2} />
                 <span>{currentDateLabel}</span>
               </div>
-
-              {/* Notification Bell */}
-              <Link
-                href="/admin/notifications"
-                className="relative w-11 h-11 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-[0_4px_18px_rgba(15,23,42,0.04)] flex items-center justify-center text-[#0F172A] transition-colors"
-                aria-label="Notifications"
-              >
-                <Bell className="w-5 h-5" strokeWidth={2.2} />
-              </Link>
 
               {/* Logged-in User Profile + Dropdown */}
               <div className="relative" ref={profileRef}>

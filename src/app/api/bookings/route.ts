@@ -64,6 +64,14 @@ export async function GET(req: Request) {
         lt: new Date(date + "T23:59:59.999Z"),
       };
     }
+    const dateFrom = searchParams.get("dateFrom");
+    const dateTo = searchParams.get("dateTo");
+    if (!date && (dateFrom || dateTo)) {
+      const range: any = {};
+      if (dateFrom) range.gte = new Date(dateFrom + "T00:00:00.000Z");
+      if (dateTo) range.lte = new Date(dateTo + "T23:59:59.999Z");
+      where.bookingDate = range;
+    }
     if (search) {
       where.OR = [
         { reference: { contains: search, mode: "insensitive" } },

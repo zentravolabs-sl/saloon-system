@@ -202,6 +202,17 @@ export async function PATCH(
 
     const { status, reason, notes } = parsed.data;
 
+    // Only confirmation/rejection/cancellation may happen before the booking day;
+    // all other status changes are limited to the booked day itself.
+    const bookedDay = new Date(booking.bookingDate).toISOString().slice(0, 10);
+    const todayStr = format(new Date(), "yyyy-MM-dd");
+    if (!["CONFIRMED", "REJECTED", "CANCELLED"].includes(status) && bookedDay !== todayStr) {
+      return NextResponse.json(
+        { error: "This status can only be updated on the booking day" },
+        { status: 400 }
+      );
+    }
+
     const timestamps: Record<string, any> = {};
     if (status === "CONFIRMED") timestamps.confirmedAt = new Date();
     if (status === "CHECKED_IN") timestamps.checkedInAt = new Date();
