@@ -32,7 +32,7 @@ const en = {
   "nav.leaves": "Leave",
   "nav.earnings": "Staff Earnings",
   "nav.services": "Services",
-  "nav.categories": "Service Groups",
+  "nav.categories": "Service Categories",
   "nav.branches": "Branches",
   "nav.billing": "Billing",
   "nav.billingPos": "Billing / POS",

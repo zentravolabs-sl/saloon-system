@@ -21,6 +21,7 @@ import {
   Scissors,
   PackageX,
   Edit3,
+  Trash2,
 } from "lucide-react";
 
 export type InventorySection = "products" | "stock" | "low-stock" | "history";
@@ -235,6 +236,7 @@ export function InventoryWorkspace({
   const [showAdvancedProductOptions, setShowAdvancedProductOptions] = useState(false);
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [savingCategory, setSavingCategory] = useState(false);
 
   const [addStockTarget, setAddStockTarget] = useState<InventoryProduct | null>(null);
   const [showAddStockBatchOptions, setShowAddStockBatchOptions] = useState(false);
@@ -246,6 +248,8 @@ export function InventoryWorkspace({
   const [isEditingProduct, setIsEditingProduct] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<InventoryProduct | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Forms
   const [productForm, setProductForm] = useState({
@@ -469,9 +473,11 @@ export function InventoryWorkspace({
   };
 
   // Create inline category if owner types a new one
-  const handleCreateCategoryInline = async () => {
+  const handleCreateCategoryInline = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const trimmed = newCategoryName.trim();
     if (!trimmed) return;
+    setSavingCategory(true);
     try {
       const res = await fetch("/api/inventory/categories", {
         method: "POST",
@@ -481,14 +487,19 @@ export function InventoryWorkspace({
       const data = await res.json();
       if (res.ok && data.category) {
         setCategories((prev) => [...prev, data.category]);
-        setProductForm((prev) => ({ ...prev, categoryId: data.category.id }));
+        if (showAddProductModal) {
+          setProductForm((prev) => ({ ...prev, categoryId: data.category.id }));
+        }
         setShowNewCategoryInput(false);
         setNewCategoryName("");
+        setBanner({ kind: "success", text: `Category "${trimmed}" added.` });
       } else {
         setBanner({ kind: "error", text: data.error || "Could not create category" });
       }
     } catch {
       setBanner({ kind: "error", text: "Failed to create category" });
+    } finally {
+      setSavingCategory(false);
     }
   };
 
@@ -650,9 +661,34 @@ export function InventoryWorkspace({
   };
 
   // Open View / Edit Product Modal
-  const openViewProduct = async (prod: InventoryProduct) => {
+  const handleDeleteProduct = (prod: InventoryProduct) => {
+    setDeleteTarget(prod);
+  };
+
+  const confirmDeleteProduct = async () => {
+    const prod = deleteTarget;
+    if (!prod) return;
+    setDeleting(true);
+    setBanner(null);
+    try {
+      const res = await fetch(`/api/inventory/products/${prod.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not delete product");
+      setDeleteTarget(null);
+      setViewProductTarget(null);
+      setBanner({ kind: "success", text: `"${prod.name}" deleted.` });
+      await fetchInventoryData();
+    } catch (err: any) {
+      setDeleteTarget(null);
+      setBanner({ kind: "error", text: err.message || "Failed to delete product" });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const openViewProduct = async (prod: InventoryProduct, startEditing = false) => {
     setViewProductTarget(prod);
-    setIsEditingProduct(false);
+    setIsEditingProduct(startEditing);
     setShowEditAdvanced(false);
     setEditProductForm({
       name: prod.name,
@@ -755,6 +791,17 @@ export function InventoryWorkspace({
             <Scissors className="w-3.5 h-3.5 text-[#7C3AED]" />
             <span>Service Products</span>
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setNewCategoryName("");
+              setShowNewCategoryInput(true);
+            }}
+            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white border border-[#E2E8F0] text-[#334155] hover:text-[#6D28D9] hover:border-[#C4B5FD] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <Layers className="w-3.5 h-3.5 text-[#7C3AED]" />
+            <span>Add Category</span>
+          </button>
           <button
             type="button"
             onClick={openAddProductModal}
@@ -1032,6 +1079,24 @@ export function InventoryWorkspace({
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>View</span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => openViewProduct(p, true)}
+                                title="Edit Product"
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#E2E8F0] text-[#334155] hover:text-[#6D28D9] hover:border-[#C4B5FD] transition-colors inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProduct(p)}
+                                title="Delete Product"
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FECACA] transition-colors inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -1115,6 +1180,22 @@ export function InventoryWorkspace({
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>View</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openViewProduct(p, true)}
+                        className="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white border border-[#E2E8F0] text-[#334155] flex items-center justify-center gap-1"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProduct(p)}
+                        className="py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
                       </button>
                     </div>
                   </div>
@@ -1502,45 +1583,29 @@ export function InventoryWorkspace({
                     <label className="text-[#334155] font-bold">Category</label>
                     <button
                       type="button"
-                      onClick={() => setShowNewCategoryInput((v) => !v)}
-                      className="text-[11px] font-bold text-[#6D28D9] hover:underline"
+                      onClick={() => {
+                        setNewCategoryName("");
+                        setShowNewCategoryInput(true);
+                      }}
+                      className="text-[11px] font-bold text-[#6D28D9] hover:underline cursor-pointer"
                     >
-                      {showNewCategoryInput ? "Select existing" : "+ New"}
+                      + New
                     </button>
                   </div>
-                  {showNewCategoryInput ? (
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        placeholder="Category name..."
-                        value={newCategoryName}
-                        onChange={(e) => setNewCategoryName(e.target.value)}
-                        className="flex-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleCreateCategoryInline}
-                        className="px-3 py-2 rounded-xl text-xs font-bold bg-[#7C3AED] text-white"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  ) : (
-                    <select
-                      value={productForm.categoryId}
-                      onChange={(e) =>
-                        setProductForm({ ...productForm, categoryId: e.target.value })
-                      }
-                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-[#0F172A] focus:outline-none focus:border-[#7C3AED]"
-                    >
-                      <option value="">Select Category</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    value={productForm.categoryId}
+                    onChange={(e) =>
+                      setProductForm({ ...productForm, categoryId: e.target.value })
+                    }
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-[#0F172A] focus:outline-none focus:border-[#7C3AED]"
+                  >
+                    <option value="">Select Category</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -2183,14 +2248,24 @@ export function InventoryWorkspace({
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingProduct(true)}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-[#E2E8F0] text-[#334155] hover:text-[#6D28D9] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Edit Product</span>
-                  </button>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingProduct(true)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-[#E2E8F0] text-[#334155] hover:text-[#6D28D9] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit Product</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProduct(viewProductTarget)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FECACA] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -2378,6 +2453,107 @@ export function InventoryWorkspace({
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Add Category Modal */}
+      {showNewCategoryInput && (
+        <div className="fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateCategoryInline}
+            className="w-full max-w-sm rounded-2xl bg-white border border-[#E2E8F0] p-5 sm:p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="font-extrabold text-base text-[#0F172A] flex items-center gap-2">
+                <Layers className="w-5 h-5 text-[#6D28D9]" />
+                <span>Add Category</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowNewCategoryInput(false)}
+                className="p-1 rounded-lg text-[#64748B] hover:text-[#0F172A]"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs text-[#334155] font-bold mb-1">Category Name *</label>
+              <input
+                type="text"
+                autoFocus
+                required
+                minLength={2}
+                maxLength={60}
+                placeholder="e.g. Hair Serum"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:border-[#7C3AED]"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+              <button
+                type="submit"
+                disabled={savingCategory || newCategoryName.trim().length < 2}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#8B5CF6] to-[#6D28D9] text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {savingCategory && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{savingCategory ? "Adding..." : "Add Category"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={savingCategory}
+                onClick={() => setShowNewCategoryInput(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-2xl bg-white border border-[#E2E8F0] p-5 sm:p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-full bg-[#FEE2E2] text-[#B91C1C] shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base text-[#0F172A]">Delete product?</h3>
+                <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+                  &ldquo;{deleteTarget.name}&rdquo; will be removed from your product list. Stock
+                  history is kept.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDeleteProduct}
+                style={{ backgroundColor: "#DC2626", color: "#FFFFFF" }}
+                className="px-5 py-2 rounded-xl text-xs font-bold hover:brightness-90 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{deleting ? "Deleting..." : "Delete"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}

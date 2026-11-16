@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { normalizePhone, getPhoneVariants } from "@/lib/phone";
 import { customerSchema } from "@/lib/validations";
 
+const LOYALTY_SPEND_PER_POINT = 100; // LKR spent per 1 loyalty point
+
 export async function GET(req: Request) {
   try {
     const session = await auth();
@@ -69,6 +71,15 @@ export async function GET(req: Request) {
       }),
     ]);
 
+    const salonRow = await prisma.salon.findUnique({
+      where: { id: session.user.salonId },
+      select: { settings: true },
+    });
+    const rawSetting = Number(
+      (salonRow?.settings as Record<string, unknown> | null)?.loyaltySpendPerPoint
+    );
+    const spendPerPoint = rawSetting > 0 ? rawSetting : LOYALTY_SPEND_PER_POINT;
+
     const mapped = customers.map((c: (typeof customers)[number]) => {
       const completed = c.bookings.filter((b: (typeof c.bookings)[number]) => b.status === "COMPLETED");
       const totalSpend = completed.reduce((sum: number, b: (typeof completed)[number]) => sum + b.totalAmount, 0);
@@ -86,7 +97,11 @@ export async function GET(req: Request) {
         noShows,
         cancelled,
         totalSpend,
-        loyaltyPoints: c.loyaltyAccount?.balance || 0,
+        // Loyalty: 1 point per LKR 100 spent on completed bookings, minus redeemed points
+        loyaltyPoints: Math.max(
+          0,
+          Math.floor(totalSpend / spendPerPoint) - (c.loyaltyAccount?.usedPoints || 0)
+        ),
         recentBookings: c.bookings.slice(0, 5),
       };
     });

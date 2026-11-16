@@ -49,12 +49,18 @@ export async function PUT(req: Request) {
         where: { id: session.user.salonId },
         select: { settings: true },
       });
-      const ops =
+      const existingSettings =
         existing?.settings && typeof existing.settings === "object" && !Array.isArray(existing.settings)
-          ? (existing.settings as Record<string, unknown>).operations
-          : undefined;
-      if (ops !== undefined && (settings as Record<string, unknown>).operations === undefined) {
-        mergedSettings = { ...settings, operations: ops };
+          ? (existing.settings as Record<string, unknown>)
+          : {};
+      const ops = existingSettings.operations;
+      const incoming = settings as Record<string, unknown>;
+      mergedSettings = { ...settings };
+      if (ops !== undefined && incoming.operations === undefined) {
+        mergedSettings.operations = ops;
+      }
+      if (existingSettings.loyaltySpendPerPoint !== undefined && incoming.loyaltySpendPerPoint === undefined) {
+        mergedSettings.loyaltySpendPerPoint = existingSettings.loyaltySpendPerPoint;
       }
     }
 

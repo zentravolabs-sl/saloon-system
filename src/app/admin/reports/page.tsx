@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 import {
   BarChart3,
   TrendingUp,
@@ -35,6 +37,33 @@ const TABS = [
   { id: "services", label: "Service Reports", icon: Scissors },
 ];
 
+type RangeId = "today" | "week" | "month" | "custom";
+
+const RANGES: { id: RangeId; label: string }[] = [
+  { id: "today", label: "Today" },
+  { id: "week", label: "This Week" },
+  { id: "month", label: "This Month" },
+  { id: "custom", label: "Custom Range" },
+];
+
+const pickerClass =
+  "w-28 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A] focus:outline-none focus:border-[#8B5CF6]/50";
+
+const toYMD = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+function rangeDates(id: RangeId): [Date, Date] {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (id === "week") {
+    const start = new Date(today);
+    start.setDate(today.getDate() - ((today.getDay() + 6) % 7)); // Monday
+    return [start, today];
+  }
+  if (id === "month") return [new Date(now.getFullYear(), now.getMonth(), 1), today];
+  return [today, today];
+}
+
 const COLORS = ["#8B5CF6", "#EC4899", "#06B6D4", "#10B981", "#F59E0B", "#EF4444"];
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -57,12 +86,20 @@ export default function AdminReportsPage() {
   const [activeTab, setActiveTab] = useState("bookings");
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [dateFrom, setDateFrom] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split("T")[0];
-  });
-  const [dateTo, setDateTo] = useState(() => new Date().toISOString().split("T")[0]);
+  const [range, setRange] = useState<RangeId>("month");
+  const [fromDate, setFromDate] = useState<Date>(() => rangeDates("month")[0]);
+  const [toDate, setToDate] = useState<Date>(() => rangeDates("month")[1]);
+  const dateFrom = toYMD(fromDate);
+  const dateTo = toYMD(toDate);
+
+  const selectRange = (id: RangeId) => {
+    setRange(id);
+    if (id !== "custom") {
+      const [f, t] = rangeDates(id);
+      setFromDate(f);
+      setToDate(t);
+    }
+  };
 
   const fetchReport = async (tab = activeTab) => {
     setLoading(true);
@@ -86,20 +123,45 @@ export default function AdminReportsPage() {
           <h1 className="text-2xl font-black text-[#0F172A]">Analytics & Reports</h1>
           <p className="text-sm text-[var(--text-muted)] mt-0.5">In-depth visibility into bookings, revenue, staff, and services.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A] focus:outline-none focus:border-[#8B5CF6]/50"
-          />
-          <span className="text-[var(--text-muted)] text-xs">to</span>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A] focus:outline-none focus:border-[#8B5CF6]/50"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          {RANGES.map((r) => (
+            <button
+              key={r.id}
+              onClick={() => selectRange(r.id)}
+              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                range === r.id
+                  ? "bg-[#8B5CF6] text-white border-[#8B5CF6]"
+                  : "bg-[#F8FAFC] text-[var(--text-muted)] border-[#E2E8F0] hover:text-[#6D28D9]"
+              }`}
+            >
+              {r.label}
+            </button>
+          ))}
+          {range === "custom" && (
+            <>
+              <DatePicker
+                selected={fromDate}
+                onChange={(d: Date | null) => d && setFromDate(d)}
+                selectsStart
+                startDate={fromDate}
+                endDate={toDate}
+                maxDate={toDate}
+                dateFormat="yyyy-MM-dd"
+                className={pickerClass}
+              />
+              <span className="text-[var(--text-muted)] text-xs">to</span>
+              <DatePicker
+                selected={toDate}
+                onChange={(d: Date | null) => d && setToDate(d)}
+                selectsEnd
+                startDate={fromDate}
+                endDate={toDate}
+                minDate={fromDate}
+                dateFormat="yyyy-MM-dd"
+                className={pickerClass}
+              />
+            </>
+          )}
         </div>
       </div>
 
@@ -244,20 +306,6 @@ export default function AdminReportsPage() {
                 )}
               </div>
 
-              {data.byBranch?.length > 0 && (
-                <div className="card p-6">
-                  <h3 className="text-sm font-bold text-[#0F172A] mb-5">Revenue by Branch</h3>
-                  <ResponsiveContainer width="100%" height={240}>
-                    <BarChart data={data.byBranch} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                      <XAxis dataKey="name" tick={{ fill: "#6b7280", fontSize: 10 }} />
-                      <YAxis tick={{ fill: "#6b7280", fontSize: 10 }} />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Bar dataKey="revenue" fill="#8B5CF6" name="Revenue (LKR)" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
             </div>
           )}
 
