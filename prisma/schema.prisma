@@ -1181,6 +1181,7 @@ model Product {
   minStock     Decimal          @default(0) @db.Decimal(14, 3)
   imageFileId  String?
   trackBatches Boolean          @default(false)
+  expiryDate   DateTime?
   isActive     Boolean          @default(true)
   archivedAt   DateTime?
   createdAt    DateTime         @default(now())

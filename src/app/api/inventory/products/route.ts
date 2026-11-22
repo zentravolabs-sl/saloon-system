@@ -8,6 +8,7 @@ import { D, money, sum, valuate } from "@/lib/money";
 import { stockIn } from "@/lib/ops/inventory";
 import { productSchema } from "@/lib/ops/inventory-schemas";
 import { pageQuery } from "@/lib/ops/schemas";
+import { parseDay } from "@/lib/ops/periods";
 
 const listQuery = pageQuery.extend({
   limit: z.coerce.number().int().min(1).max(500).default(200),
@@ -16,6 +17,7 @@ const listQuery = pageQuery.extend({
   branchId: z.string().optional(),
   status: z.enum(["active", "inactive", "archived", "all"]).default("active"),
   sellable: z.enum(["true", "false"]).optional(),
+  stockStatus: z.enum(["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"]).optional(),
   export: z.enum(["csv"]).optional(),
 });
 
@@ -39,38 +41,43 @@ export const GET = route({ permission: ["inventory.view", "pos.sell"] }, async (
             { sku: { contains: q.search, mode: "insensitive" } },
             { barcode: { equals: q.search } },
             { brand: { contains: q.search, mode: "insensitive" } },
+            { category: { name: { contains: q.search, mode: "insensitive" } } },
           ],
         }
       : {}),
   };
 
-  const take = q.export === "csv" ? 20000 : q.limit;
+  // Stock status is derived from stock levels, so it is filtered after load and paginated in memory
+  const loadAll = q.export === "csv" || !!q.stockStatus;
+  const take = q.export === "csv" ? 20000 : q.stockStatus ? 5000 : q.limit;
   const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
       include: {
         category: { select: { id: true, name: true } },
         stockLevels: { where: { branchId: { in: branchIds } }, select: { branchId: true, quantity: true, avgCost: true } },
+        stockBatches: { where: { branchId: { in: branchIds }, quantity: { gt: 0 }, expiryDate: { not: null } }, select: { expiryDate: true }, orderBy: { expiryDate: "asc" }, take: 1 },
       },
       orderBy: { name: "asc" },
-      skip: q.export === "csv" ? 0 : (q.page - 1) * q.limit,
+      skip: loadAll ? 0 : (q.page - 1) * q.limit,
       take,
     }),
     prisma.product.count({ where }),
   ]);
 
   const canSeeCost = can(ctx.role, "inventory.view");
-  const items = products.map((p) => {
+  let items = products.map((p) => {
     const onHand = sum(p.stockLevels.map((s) => s.quantity));
     const value = valuate(p.stockLevels.map((s) => ({ ...s, fallbackCost: p.costPrice })));
     const minStockDec = D(p.minStock);
     const isOut = onHand.lessThanOrEqualTo(0);
     const isLow = !isOut && minStockDec.greaterThan(0) && onHand.lessThanOrEqualTo(minStockDec);
-    const { stockLevels, ...rest } = p;
+    const { stockLevels, stockBatches, ...rest } = p;
     return {
       ...rest,
       // Purchase cost and valuation are confidential from sell-only roles
       costPrice: canSeeCost ? rest.costPrice : null,
+      expiryDate: rest.expiryDate ?? stockBatches[0]?.expiryDate ?? null,
       onHand: onHand.toFixed(3),
       stockValue: canSeeCost ? money(value) : null,
       isOut,
@@ -87,7 +94,14 @@ export const GET = route({ permission: ["inventory.view", "pos.sell"] }, async (
     ]);
   }
 
-  return { products: items, total, page: q.page, limit: q.limit, canManage: can(ctx.role, "inventory.manage") };
+  let filteredTotal = total;
+  if (q.stockStatus) {
+    items = items.filter((i) => i.stockStatus === q.stockStatus);
+    filteredTotal = items.length;
+    items = items.slice((q.page - 1) * q.limit, q.page * q.limit);
+  }
+
+  return { products: items, total: filteredTotal, page: q.page, limit: q.limit, canManage: can(ctx.role, "inventory.manage") };
 });
 
 export const POST = route({ permission: "inventory.manage", write: true }, async ({ ctx, req }) => {
@@ -140,7 +154,8 @@ export const POST = route({ permission: "inventory.manage", write: true }, async
           sellingPrice: money(body.sellingPrice),
           taxRate: String(body.taxRate),
           minStock: effectiveMinStock,
-          trackBatches: body.trackBatches,
+          trackBatches: body.trackBatches || Boolean(body.expiryDate),
+          expiryDate: body.expiryDate ? parseDay(body.expiryDate) : null,
           isActive: body.isActive,
         },
       });
@@ -156,6 +171,7 @@ export const POST = route({ permission: "inventory.manage", write: true }, async
           referenceType: "MANUAL",
           reason: "Opening stock",
           userId: ctx.userId,
+          batch: body.expiryDate ? { batchNumber: null, expiryDate: parseDay(body.expiryDate) } : null,
         });
       }
       await audit(tx, ctx, "PRODUCT_CREATED", "Product", created.id, {

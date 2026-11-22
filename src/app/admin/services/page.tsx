@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -44,7 +46,7 @@ export default function AdminServicesPage() {
   const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([]);
   const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   // Products Used Modal
   const [activeServiceForProducts, setActiveServiceForProducts] = useState<any | null>(null);

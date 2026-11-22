@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Scissors, Phone, Hash, Search, Loader2, CheckCircle2, Clock, XCircle, AlertTriangle, ArrowRight } from "lucide-react";
@@ -24,7 +26,7 @@ export default function BookingLookupPage() {
   const [reference, setReference] = useState("");
   const [loading, setLoading] = useState(false);
   const [booking, setBooking] = useState<any>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();

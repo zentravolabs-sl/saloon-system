@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useEffect, useState, useMemo } from "react";
 import {
   ShoppingCart,
@@ -197,11 +199,11 @@ export default function ProductPOSPage() {
 
   const handleCheckout = async () => {
     if (cart.length === 0) {
-      alert("Cart is empty.");
+      toast.error("Cart is empty.");
       return;
     }
     if (!selectedBranchId) {
-      alert("Please select a branch.");
+      toast.error("Please select a branch.");
       return;
     }
 
@@ -241,7 +243,7 @@ export default function ProductPOSPage() {
       fetchInitialData();
       fetchSales();
     } catch (err: any) {
-      alert("Checkout error: " + err.message);
+      toast.error("Checkout error: " + err.message);
     } finally {
       setSubmitting(false);
     }
@@ -265,13 +267,13 @@ export default function ProductPOSPage() {
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Failed to refund sale");
-      alert("Sale refunded and stock returned to inventory successfully.");
+      toast.success("Sale refunded and stock returned to inventory successfully.");
       setRefundModalSale(null);
       setRefundReason("");
       fetchInitialData();
       fetchSales();
     } catch (err: any) {
-      alert("Refund error: " + err.message);
+      toast.error("Refund error: " + err.message);
     } finally {
       setSubmitting(false);
     }

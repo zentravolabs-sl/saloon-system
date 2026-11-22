@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState } from "react";
 import Link from "next/link";
 import { PublicNavbar } from "@/components/public/PublicNavbar";
@@ -32,7 +34,7 @@ export default function RegisterSalonPage() {
   });
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
   const [successData, setSuccessData] = useState<{
     message: string;
     tempPassword?: string;

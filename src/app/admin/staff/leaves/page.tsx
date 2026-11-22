@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -34,7 +36,7 @@ export default function StaffLeavesPage() {
   const [endTime, setEndTime] = useState("17:00");
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   const fetchLeaves = () => {
     setLoading(true);

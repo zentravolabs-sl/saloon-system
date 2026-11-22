@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Select, { type StylesConfig, type GroupBase } from "react-select";
@@ -234,10 +236,10 @@ function BookingsManager() {
         }
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to update booking status");
+        toast.error(data.error || "Failed to update booking status");
       }
     } catch {
-      alert("Error updating booking");
+      toast.error("Error updating booking");
     } finally {
       setActionLoading(null);
     }

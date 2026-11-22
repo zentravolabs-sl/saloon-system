@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState, useEffect } from "react";
 import {
   Tag,
@@ -31,7 +33,7 @@ export default function AdminCouponsPage() {
     new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0]
   );
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   const fetchCoupons = () => {
     setLoading(true);

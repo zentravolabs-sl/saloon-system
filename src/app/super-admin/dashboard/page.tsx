@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -55,10 +57,10 @@ export default function SuperAdminDashboardPage() {
       if (res.ok) {
         fetchGlobalData();
       } else {
-        alert("Failed to update salon status");
+        toast.error("Failed to update salon status");
       }
     } catch {
-      alert("Error updating salon");
+      toast.error("Error updating salon");
     } finally {
       setActionLoading(null);
     }

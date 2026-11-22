@@ -42,14 +42,35 @@ function formatSimpleReason(type: string, reason?: string | null): string {
   return "Stock update";
 }
 
+const REASON_TYPES: Record<string, (typeof STOCK_TYPES)[number][]> = {
+  "used in salon": ["SERVICE_CONSUMPTION"],
+  purchase: ["PURCHASE_RECEIPT"],
+  purchased: ["PURCHASE_RECEIPT"],
+  "sold to customer": ["SALE"],
+  "stock correction": ["ADJUSTMENT"],
+};
+
+/** Reason filter applied in the database so pagination totals stay correct */
+function buildReasonFilter(reason?: string): Prisma.StockMovementWhereInput[] | null {
+  const r = (reason || "").trim();
+  if (!r || r === "ALL") return null;
+  const types = REASON_TYPES[r.toLowerCase()];
+  return [
+    { reason: { contains: r, mode: "insensitive" } },
+    ...(types ? [{ type: { in: types } }] : []),
+  ];
+}
+
 /** Stock movement history (the audit trail of every quantity change) */
 export const GET = route({ permission: "inventory.view" }, async ({ ctx, req }) => {
   const q = parseQuery(req, query);
+  const reasonFilter = buildReasonFilter(q.reason);
   const where: Prisma.StockMovementWhereInput = {
     salonId: ctx.salonId,
     ...(await branchWhere(ctx, q.branchId)),
     ...(q.productId ? { productId: q.productId } : {}),
     ...(q.type ? { type: q.type } : {}),
+    ...(reasonFilter ? { OR: reasonFilter } : {}),
     ...(q.from || q.to
       ? {
           createdAt: {
@@ -85,24 +106,15 @@ export const GET = route({ permission: "inventory.view" }, async ({ ctx, req }) 
     prisma.stockMovement.count({ where }),
   ]);
   const names = await userNames(movements.map((m) => m.createdById));
-  let mapped = movements.map((m) => ({
+  const mapped = movements.map((m) => ({
     ...m,
     displayReason: formatSimpleReason(m.type, m.reason),
     createdByName: m.createdById ? names[m.createdById] || null : null,
   }));
 
-  if (q.reason && q.reason !== "ALL") {
-    const target = q.reason.toLowerCase();
-    mapped = mapped.filter(
-      (m) =>
-        m.displayReason.toLowerCase().includes(target) ||
-        (m.reason && m.reason.toLowerCase().includes(target))
-    );
-  }
-
   return {
     movements: mapped,
-    total: q.reason && q.reason !== "ALL" ? mapped.length : total,
+    total,
     page: q.page,
     limit: q.limit,
   };

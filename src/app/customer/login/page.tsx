@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -27,7 +29,7 @@ function CustomerLoginContent() {
   const [name, setName] = useState("");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
   const [demoCodeNotice, setDemoCodeNotice] = useState<string | null>(null);
   const [recentPhone, setRecentPhone] = useState<string | null>(null);
 

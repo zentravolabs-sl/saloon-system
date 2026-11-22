@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useEffect, useState, useMemo } from "react";
 import {
   Award,
@@ -185,7 +187,7 @@ export default function CommissionsPage() {
       setShowRuleModal(false);
       fetchRules();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -211,7 +213,7 @@ export default function CommissionsPage() {
       setAdjustForm({ staffId: "", branchId: "", amount: "", notes: "" });
       fetchEntries();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -228,7 +230,7 @@ export default function CommissionsPage() {
       if (!res.ok) throw new Error(d.error || "Failed to update entry");
       fetchEntries();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 

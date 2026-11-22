@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useEffect, useState, useMemo } from "react";
 import {
   Wallet,
@@ -199,7 +201,7 @@ export default function ExpensesPage() {
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!expenseForm.title || !expenseForm.amount || !expenseForm.categoryId) {
-      alert("Please fill in required fields: Title, Category, Amount");
+      toast.error("Please fill in required fields: Title, Category, Amount");
       return;
     }
     setSubmitting(true);
@@ -243,7 +245,7 @@ export default function ExpensesPage() {
       fetchExpenses();
       fetchMeta();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -269,7 +271,7 @@ export default function ExpensesPage() {
       fetchExpenses();
       fetchMeta();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -293,7 +295,7 @@ export default function ExpensesPage() {
       setShowRecurringModal(false);
       fetchRecurring();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -314,7 +316,7 @@ export default function ExpensesPage() {
       setCategoryForm({ name: "", description: "", color: "#8B5CF6" });
       fetchMeta();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -326,11 +328,11 @@ export default function ExpensesPage() {
     try {
       const res = await fetch("/api/expenses/recurring", { method: "PUT" });
       const d = await res.json();
-      alert(d.message || "Recurring expenses processed!");
+      toast.success(d.message || "Recurring expenses processed!");
       fetchRecurring();
       fetchExpenses();
     } catch (err: any) {
-      alert("Error: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setSubmitting(false);
     }

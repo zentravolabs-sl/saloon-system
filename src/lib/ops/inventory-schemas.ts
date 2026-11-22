@@ -17,6 +17,7 @@ export const productSchema = z.object({
   currentStock: qtyNonNeg.optional(),
   trackBatches: z.boolean().default(false),
   isActive: z.boolean().default(true),
+  expiryDate: dayStr.optional().nullable(),
   openingStock: z
     .array(
       z.object({

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState, useEffect } from "react";
 import {
   CreditCard,
@@ -28,7 +30,7 @@ export default function SuperAdminSubscriptionsPage() {
   const [newAmount, setNewAmount] = useState(0);
   const [daysToAdd, setDaysToAdd] = useState(30);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   const fetchSubscriptions = () => {
     setLoading(true);

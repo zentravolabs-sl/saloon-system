@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError, useToastSuccess } from "@/lib/useToast";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -18,8 +20,8 @@ export default function StaffSchedulesPage() {
   const [schedules, setSchedules] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
+  const [success, setSuccess] = useToastSuccess("Staff working schedule saved successfully!");
+  const [error, setError] = useToastError();
 
   const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 

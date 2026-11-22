@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useEffect, useState, useMemo } from "react";
 import {
   FileText,
@@ -149,7 +151,7 @@ export default function PurchaseOrdersPage() {
   const handleCreatePO = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!poForm.supplierId) {
-      alert("Please choose a supplier.");
+      toast.error("Please choose a supplier.");
       return;
     }
     setSubmitting(true);
@@ -174,7 +176,7 @@ export default function PurchaseOrdersPage() {
       setShowPOModal(false);
       fetchOrders();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -218,7 +220,7 @@ export default function PurchaseOrdersPage() {
       setReceiveModalPO(null);
       fetchOrders();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }

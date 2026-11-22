@@ -889,3 +889,6 @@
   background: var(--gradient-primary);
   transition: width 0.5s ease;
 }
+
+#datepicker-portal .react-datepicker-popper { z-index: 9999; }
+.react-datepicker-wrapper { width: 100%; }

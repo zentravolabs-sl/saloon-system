@@ -5,7 +5,11 @@ import { D, money, sum } from "@/lib/money";
 import { addDays, todayInTz } from "@/lib/ops/periods";
 
 /** Low-stock and expiry alerts for the salon (aggregated per product for single-location clarity) */
-export const GET = route({ permission: "inventory.view" }, async ({ ctx }) => {
+export const GET = route({ permission: "inventory.view" }, async ({ ctx, req }) => {
+  const sp = new URL(req.url).searchParams;
+  const pageNum = Math.max(1, Number(sp.get("page")) || 1);
+  const limitNum = Math.min(100, Math.max(1, Number(sp.get("limit")) || 0));
+  const paginate = sp.has("limit");
   const branchIds = await allowedBranchIds(ctx);
   const defaultBranchId = await resolveDefaultBranchId(ctx);
   const today = todayInTz();
@@ -79,5 +83,14 @@ export const GET = route({ permission: "inventory.view" }, async ({ ctx }) => {
     expiryDate: b.expiryDate,
     expired: !!b.expiryDate && b.expiryDate.getTime() < today.getTime(),
   }));
-  return { lowStock, expiring };
+  if (paginate) {
+    return {
+      lowStock: lowStock.slice((pageNum - 1) * limitNum, pageNum * limitNum),
+      lowStockTotal: lowStock.length,
+      page: pageNum,
+      limit: limitNum,
+      expiring,
+    };
+  }
+  return { lowStock, lowStockTotal: lowStock.length, expiring };
 });

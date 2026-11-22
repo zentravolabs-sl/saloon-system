@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -46,10 +48,10 @@ export default function PendingSalonsPage() {
       if (res.ok) {
         fetchPending();
       } else {
-        alert("Failed to process salon approval");
+        toast.error("Failed to process salon approval");
       }
     } catch {
-      alert("Error updating salon");
+      toast.error("Error updating salon");
     } finally {
       setActionLoading(null);
     }

@@ -5,6 +5,7 @@ import { audit } from "@/lib/ops/audit";
 import { money, sum, valuate } from "@/lib/money";
 import { productUpdateSchema } from "@/lib/ops/inventory-schemas";
 import { loadProduct } from "@/lib/ops/lookups";
+import { parseDay } from "@/lib/ops/periods";
 import { readUpload, storeFile } from "@/lib/ops/files";
 
 type P = { id: string };
@@ -68,10 +69,24 @@ export const PATCH = route<P>({ permission: "inventory.manage", write: true }, a
     ...(body.minStock !== undefined ? { minStock: body.minStock } : {}),
     ...(body.trackBatches !== undefined ? { trackBatches: body.trackBatches } : {}),
     ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+    ...(body.expiryDate !== undefined ? { expiryDate: body.expiryDate ? parseDay(body.expiryDate) : null } : {}),
   };
 
   const product = await prisma.$transaction(async (tx) => {
     const p = await tx.product.update({ where: { id: existing.id }, data });
+    if (body.expiryDate !== undefined) {
+      const branchIds = await allowedBranchIds(ctx);
+      const batch = await tx.stockBatch.findFirst({
+        where: { productId: existing.id, branchId: { in: branchIds }, quantity: { gt: 0 } },
+        orderBy: [{ expiryDate: { sort: "asc", nulls: "last" } }],
+      });
+      if (batch) {
+        await tx.stockBatch.update({
+          where: { id: batch.id },
+          data: { expiryDate: body.expiryDate ? parseDay(body.expiryDate) : null },
+        });
+      }
+    }
     await audit(tx, ctx, "PRODUCT_UPDATED", "Product", p.id, {
       oldData: { name: existing.name, sku: existing.sku, cost: existing.costPrice, price: existing.sellingPrice, isActive: existing.isActive },
       newData: { name: p.name, sku: p.sku, cost: p.costPrice, price: p.sellingPrice, isActive: p.isActive },

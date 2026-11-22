@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Select, { type StylesConfig } from "react-select";
 import {
@@ -189,7 +191,7 @@ export function NewBookingModal({
   // Submission state
   const [loadingInitial, setLoadingInitial] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   // Reset form when opened
   useEffect(() => {

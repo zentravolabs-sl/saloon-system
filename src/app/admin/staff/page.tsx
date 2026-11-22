@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { useToastError } from "@/lib/useToast";
+import toast from "react-hot-toast";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -35,7 +39,7 @@ export default function AdminStaffPage() {
   const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   const fetchStaff = () => {
     setLoading(true);
@@ -105,7 +109,7 @@ export default function AdminStaffPage() {
       });
       if (res.ok) fetchStaff();
     } catch {
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     }
   };
 

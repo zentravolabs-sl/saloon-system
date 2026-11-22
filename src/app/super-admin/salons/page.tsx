@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useState, useEffect } from "react";
 import {
   Building2,
@@ -47,10 +49,10 @@ export default function SuperAdminSalonsPage() {
       if (res.ok) {
         fetchSalons();
       } else {
-        alert("Failed to update status");
+        toast.error("Failed to update status");
       }
     } catch {
-      alert("Error updating salon status");
+      toast.error("Error updating salon status");
     } finally {
       setActionLoading(null);
     }

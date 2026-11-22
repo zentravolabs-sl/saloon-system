@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -98,7 +100,7 @@ function BillingContent() {
 
   // Processing & result
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
   const [completedResult, setCompletedResult] = useState<{
     bookingRef: string;
     customerName: string;

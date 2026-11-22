@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Star, Scissors, CheckCircle2, Loader2 } from "lucide-react";
@@ -47,7 +49,7 @@ function ReviewFormContent() {
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

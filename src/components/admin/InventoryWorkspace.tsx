@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import { usePathname } from "next/navigation";
+import { Select, DateInput, Pagination } from "./FormControls";
 import {
   Package,
   Plus,
@@ -24,7 +26,13 @@ import {
   Trash2,
 } from "lucide-react";
 
-export type InventorySection = "products" | "stock" | "low-stock" | "history";
+function isExpired(d: string) {
+  return new Date(d.slice(0, 10)).getTime() < new Date(new Date().toDateString()).getTime();
+}
+
+const PAGE_SIZE = 5;
+
+export type InventorySection = "products" | "low-stock" | "history";
 
 export interface InventoryProduct {
   id: string;
@@ -32,6 +40,7 @@ export interface InventoryProduct {
   sku: string;
   barcode?: string | null;
   brand?: string | null;
+  expiryDate?: string | null;
   description?: string | null;
   categoryId?: string | null;
   category?: { id: string; name: string } | null;
@@ -193,7 +202,6 @@ export function InventoryWorkspace({
   const pathname = usePathname();
 
   const resolvedSectionFromPath = useMemo<InventorySection>(() => {
-    if (pathname?.endsWith("/stock")) return "stock";
     if (pathname?.endsWith("/low-stock")) return "low-stock";
     if (pathname?.endsWith("/history")) return "history";
     return initialSection;
@@ -214,10 +222,21 @@ export function InventoryWorkspace({
   const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([]);
   const [movements, setMovements] = useState<StockMovementItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pageProducts, setPageProducts] = useState<InventoryProduct[]>([]);
+  const [productsTotal, setProductsTotal] = useState(0);
+  const [productsPage, setProductsPage] = useState(1);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [lowStockTotal, setLowStockTotal] = useState(0);
+  const [lowStockPage, setLowStockPage] = useState(1);
+  const [movementsTotal, setMovementsTotal] = useState(0);
+  const [historyPage, setHistoryPage] = useState(1);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [banner, setBanner] = useState<{ kind: "success" | "error"; text: string } | null>(
-    null
-  );
+  const setBanner = (b: { kind: "success" | "error"; text: string } | null) => {
+    if (!b) return;
+    if (b.kind === "success") toast.success(b.text);
+    else toast.error(b.text);
+  };
 
   // Product / Stock filters
   const [search, setSearch] = useState("");
@@ -233,7 +252,6 @@ export function InventoryWorkspace({
 
   // Modals
   const [showAddProductModal, setShowAddProductModal] = useState(false);
-  const [showAdvancedProductOptions, setShowAdvancedProductOptions] = useState(false);
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [savingCategory, setSavingCategory] = useState(false);
@@ -265,6 +283,7 @@ export function InventoryWorkspace({
     barcode: "",
     brand: "",
     description: "",
+    expiryDate: "",
     trackBatches: false,
   });
 
@@ -279,9 +298,9 @@ export function InventoryWorkspace({
     barcode: "",
     brand: "",
     description: "",
+    expiryDate: "",
     trackBatches: false,
   });
-  const [showEditAdvanced, setShowEditAdvanced] = useState(false);
 
   const [addStockForm, setAddStockForm] = useState({
     productId: "",
@@ -302,41 +321,81 @@ export function InventoryWorkspace({
     customReason: "",
   });
 
-  // Load initial inventory data
+  // Full product list (summary cards, history product dropdown, low-stock row actions)
   const fetchInventoryData = async () => {
     setLoading(true);
     try {
-      const [prodRes, catRes, alertRes, supRes] = await Promise.all([
-        fetch("/api/inventory/products?limit=200"),
+      const [prodRes, catRes, supRes] = await Promise.all([
+        fetch("/api/inventory/products?limit=500"),
         fetch("/api/inventory/categories"),
-        fetch("/api/inventory/alerts"),
         fetch("/api/inventory/suppliers?limit=100"),
       ]);
-      const [prodData, catData, alertData, supData] = await Promise.all([
+      const [prodData, catData, supData] = await Promise.all([
         prodRes.json(),
         catRes.json(),
-        alertRes.json(),
         supRes.json(),
       ]);
 
       if (prodData.products) setProducts(prodData.products);
-      if (catData.categories) {
-        setCategories(catData.categories);
-      }
-      if (alertData.lowStock) setLowStockItems(alertData.lowStock);
+      if (catData.categories) setCategories(catData.categories);
       if (supData.suppliers) setSuppliers(supData.suppliers);
     } catch (err) {
       console.error("Failed to load inventory data:", err);
     } finally {
       setLoading(false);
     }
+    await Promise.all([fetchProductsPage(), fetchLowStock()]);
   };
 
+  // Server-side paginated products table
+  const productsReq = useRef(0);
+  const fetchProductsPage = async () => {
+    const req = ++productsReq.current;
+    setLoadingProducts(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("page", String(productsPage));
+      params.set("limit", String(PAGE_SIZE));
+      if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+      if (categoryFilter !== "ALL") params.set("categoryId", categoryFilter);
+      if (statusFilter !== "ALL") params.set("stockStatus", statusFilter);
+      const res = await fetch(`/api/inventory/products?${params.toString()}`);
+      const data = await res.json();
+      if (req !== productsReq.current) return;
+      if (data.products) {
+        setPageProducts(data.products);
+        setProductsTotal(data.total ?? data.products.length);
+      }
+    } catch (err) {
+      console.error("Failed to load products:", err);
+    } finally {
+      if (req === productsReq.current) setLoadingProducts(false);
+    }
+  };
+
+  // Server-side paginated low stock table
+  const fetchLowStock = async () => {
+    try {
+      const res = await fetch(
+        `/api/inventory/alerts?page=${lowStockPage}&limit=${PAGE_SIZE}`
+      );
+      const data = await res.json();
+      if (data.lowStock) {
+        setLowStockItems(data.lowStock);
+        setLowStockTotal(data.lowStockTotal ?? data.lowStock.length);
+      }
+    } catch (err) {
+      console.error("Failed to load low stock:", err);
+    }
+  };
+
+  // Server-side paginated history table
   const fetchMovements = async () => {
     setLoadingHistory(true);
     try {
       const params = new URLSearchParams();
-      params.set("limit", "100");
+      params.set("page", String(historyPage));
+      params.set("limit", String(PAGE_SIZE));
       if (historyProductFilter !== "ALL") params.set("productId", historyProductFilter);
       if (historyDateFilter) {
         params.set("from", historyDateFilter);
@@ -347,7 +406,10 @@ export function InventoryWorkspace({
       }
       const res = await fetch(`/api/inventory/movements?${params.toString()}`);
       const data = await res.json();
-      if (data.movements) setMovements(data.movements);
+      if (data.movements) {
+        setMovements(data.movements);
+        setMovementsTotal(data.total ?? data.movements.length);
+      }
     } catch (err) {
       console.error("Failed to load stock history:", err);
     } finally {
@@ -355,16 +417,46 @@ export function InventoryWorkspace({
     }
   };
 
+  const mounted = useRef(false);
+
   useEffect(() => {
     fetchInventoryData();
+    mounted.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Debounce search, reset to first page on any filter change
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
+
+  useEffect(() => {
+    setProductsPage(1);
+  }, [debouncedSearch, categoryFilter, statusFilter]);
+
+  useEffect(() => {
+    setHistoryPage(1);
+  }, [historyProductFilter, historyDateFilter, historyReasonFilter]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
+    fetchProductsPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productsPage, debouncedSearch, categoryFilter, statusFilter]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
+    fetchLowStock();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lowStockPage]);
 
   useEffect(() => {
     if (activeSection === "history") {
       fetchMovements();
     }
-  }, [activeSection, historyProductFilter, historyDateFilter, historyReasonFilter]);
-
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection, historyPage, historyProductFilter, historyDateFilter, historyReasonFilter]);
   // Summary metrics
   const summaryStats = useMemo(() => {
     const totalProducts = products.length;
@@ -428,27 +520,8 @@ export function InventoryWorkspace({
     };
   };
 
-  // Filtered products
-  const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return products.filter((p) => {
-      if (categoryFilter !== "ALL" && p.category?.id !== categoryFilter) {
-        return false;
-      }
-      if (statusFilter !== "ALL") {
-        const st = getProductStatus(p).code;
-        if (st !== statusFilter) return false;
-      }
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        (p.category?.name && p.category.name.toLowerCase().includes(q)) ||
-        (p.brand && p.brand.toLowerCase().includes(q)) ||
-        p.sku.toLowerCase().includes(q) ||
-        (p.barcode && p.barcode.toLowerCase().includes(q))
-      );
-    });
-  }, [products, search, categoryFilter, statusFilter]);
+  // Products shown in the table (already filtered + paginated by the server)
+  const filteredProducts = pageProducts;
 
   // Open Add Product Modal
   const openAddProductModal = () => {
@@ -464,9 +537,9 @@ export function InventoryWorkspace({
       barcode: "",
       brand: "",
       description: "",
+      expiryDate: "",
       trackBatches: false,
     });
-    setShowAdvancedProductOptions(false);
     setShowNewCategoryInput(false);
     setNewCategoryName("");
     setShowAddProductModal(true);
@@ -525,7 +598,8 @@ export function InventoryWorkspace({
           barcode: productForm.barcode.trim() || null,
           brand: productForm.brand.trim() || null,
           description: productForm.description.trim() || null,
-          trackBatches: productForm.trackBatches,
+          expiryDate: productForm.expiryDate || null,
+          trackBatches: productForm.trackBatches || Boolean(productForm.expiryDate),
         }),
       });
       const data = await res.json();
@@ -689,7 +763,6 @@ export function InventoryWorkspace({
   const openViewProduct = async (prod: InventoryProduct, startEditing = false) => {
     setViewProductTarget(prod);
     setIsEditingProduct(startEditing);
-    setShowEditAdvanced(false);
     setEditProductForm({
       name: prod.name,
       categoryId: prod.category?.id || "",
@@ -701,6 +774,7 @@ export function InventoryWorkspace({
       barcode: prod.barcode || "",
       brand: prod.brand || "",
       description: prod.description || "",
+      expiryDate: prod.expiryDate ? prod.expiryDate.slice(0, 10) : "",
       trackBatches: Boolean(prod.trackBatches),
     });
     setViewProductDetails(null);
@@ -736,7 +810,8 @@ export function InventoryWorkspace({
           barcode: editProductForm.barcode.trim() || null,
           brand: editProductForm.brand.trim() || null,
           description: editProductForm.description.trim() || null,
-          trackBatches: editProductForm.trackBatches,
+          expiryDate: editProductForm.expiryDate || null,
+          trackBatches: editProductForm.trackBatches || Boolean(editProductForm.expiryDate),
         }),
       });
       const data = await res.json();
@@ -759,7 +834,6 @@ export function InventoryWorkspace({
     badge?: number;
   }> = [
     { id: "products", label: "Products", href: "/admin/inventory" },
-    { id: "stock", label: "Stock", href: "/admin/inventory/stock" },
     {
       id: "low-stock",
       label: "Low Stock",
@@ -808,32 +882,10 @@ export function InventoryWorkspace({
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-[#8B5CF6] to-[#6D28D9] text-white shadow-[0_6px_16px_rgba(124,58,237,0.28)] hover:brightness-105 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Add Product</span>
+            <span>Add Product</span>
           </button>
         </div>
       </div>
-
-      {/* Feedback Banner */}
-      {banner && (
-        <div
-          role={banner.kind === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold ${
-            banner.kind === "success"
-              ? "bg-[#DCFCE7] border-[#BBF7D0] text-[#15803D]"
-              : "bg-[#FEE2E2] border-[#FECACA] text-[#B91C1C]"
-          }`}
-        >
-          <span>{banner.text}</span>
-          <button
-            type="button"
-            onClick={() => setBanner(null)}
-            className="p-1 rounded-lg hover:bg-black/5"
-            aria-label="Dismiss"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
 
       {/* Summary Cards (Total Products, Low Stock, Out of Stock, Stock Value) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
@@ -959,7 +1011,7 @@ export function InventoryWorkspace({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <select
+              <Select
                 aria-label="Filter by category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
@@ -971,9 +1023,9 @@ export function InventoryWorkspace({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
 
-              <select
+              <Select
                 aria-label="Filter by stock status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as any)}
@@ -983,7 +1035,7 @@ export function InventoryWorkspace({
                 <option value="IN_STOCK">In Stock</option>
                 <option value="LOW_STOCK">Low Stock</option>
                 <option value="OUT_OF_STOCK">Out of Stock</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -996,6 +1048,7 @@ export function InventoryWorkspace({
                     <th className="p-4 font-bold">Product</th>
                     <th className="p-4 font-bold">Category</th>
                     <th className="p-4 font-bold">Stock</th>
+                    <th className="p-4 font-bold">Expiry</th>
                     <th className="p-4 font-bold">Cost</th>
                     <th className="p-4 font-bold">Status</th>
                     <th className="p-4 font-bold text-right">Actions</th>
@@ -1004,14 +1057,14 @@ export function InventoryWorkspace({
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="p-10 text-center text-[#64748B]">
+                      <td colSpan={7} className="p-10 text-center text-[#64748B]">
                         <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#7C3AED] mb-2" />
                         Loading products...
                       </td>
                     </tr>
                   ) : filteredProducts.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-10 text-center text-[#64748B]">
+                      <td colSpan={7} className="p-10 text-center text-[#64748B]">
                         <p className="font-semibold text-[#0F172A] mb-1">No products found</p>
                         <p className="text-xs">
                           Click &ldquo;+ Add Product&rdquo; above to add your first salon product.
@@ -1039,6 +1092,9 @@ export function InventoryWorkspace({
                             <span className="font-bold text-[#0F172A]">
                               {formatUnitQty(p.onHand, p.unit)}
                             </span>
+                          </td>
+                          <td className="p-4 text-xs font-semibold">
+                            {p.expiryDate ? (<span className={isExpired(p.expiryDate) ? "text-[#B91C1C]" : "text-[#334155]"}>{p.expiryDate.slice(0, 10)}</span>) : (<span className="text-[#94A3B8]">&mdash;</span>)}
                           </td>
                           <td className="p-4 font-semibold text-[#334155]">
                             {formatRs(p.costPrice)}
@@ -1106,6 +1162,7 @@ export function InventoryWorkspace({
                 </tbody>
               </table>
             </div>
+            <Pagination page={productsPage} pageSize={PAGE_SIZE} total={productsTotal} loading={loadingProducts} onPageChange={setProductsPage} label="products" />
           </div>
 
           {/* Mobile / Tablet Responsive Cards */}
@@ -1147,6 +1204,10 @@ export function InventoryWorkspace({
                         <span className="font-extrabold text-sm text-[#0F172A]">
                           {formatUnitQty(p.onHand, p.unit)}
                         </span>
+                      </div>
+                      <div className="text-center">
+                        <span className="text-[#64748B] block">Expiry</span>
+                        <span className={"font-bold text-sm " + (p.expiryDate && isExpired(p.expiryDate) ? "text-[#B91C1C]" : "text-[#334155]")}>{p.expiryDate ? p.expiryDate.slice(0, 10) : "—"}</span>
                       </div>
                       <div className="text-right">
                         <span className="text-[#64748B] block">Cost</span>
@@ -1203,101 +1264,8 @@ export function InventoryWorkspace({
               })
             )}
           </div>
-        </div>
-      )}
-
-      {/* ================================================================== */}
-      {/* SECTION 2: STOCK (Focused Quick Stock Management)                  */}
-      {/* ================================================================== */}
-      {activeSection === "stock" && (
-        <div className="space-y-4">
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-white/95 border border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
-              <input
-                type="text"
-                placeholder="Search products to add or use stock..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-10 pr-3.5 py-2 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#7C3AED]"
-              />
-            </div>
-            <select
-              aria-label="Filter stock by category"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#7C3AED]"
-            >
-              <option value="ALL">All Categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="rounded-2xl bg-white/95 border border-[#E2E8F0] divide-y divide-[#E2E8F0] shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-            {loading ? (
-              <div className="p-10 text-center text-[#64748B]">
-                <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#7C3AED] mb-2" />
-                Loading stock levels...
-              </div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="p-10 text-center text-[#64748B]">
-                No products found.
-              </div>
-            ) : (
-              filteredProducts.map((p) => {
-                const status = getProductStatus(p);
-                return (
-                  <div
-                    key={p.id}
-                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <h3 className="font-bold text-base text-[#0F172A]">{p.name}</h3>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${status.badgeClass}`}
-                        >
-                          {status.label}
-                        </span>
-                      </div>
-                      <p className="text-sm font-semibold text-[#334155]">
-                        Current Stock:{" "}
-                        <span className="font-extrabold text-[#0F172A]">
-                          {formatUnitQty(p.onHand, p.unit)}
-                        </span>
-                      </p>
-                      <p className="text-xs text-[#64748B]">
-                        {p.category?.name || "Uncategorized"} &bull; Low Stock Alert:{" "}
-                        {formatUnitQty(p.minStock, p.unit)}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openAddStock(p)}
-                        className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#15803D] text-white hover:bg-[#166534] shadow-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>+ Add Stock</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openUseStock(p)}
-                        className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] hover:bg-[#E2E8F0] transition-all inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Minus className="w-4 h-4" />
-                        <span>- Use Stock</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
+          <div className="md:hidden rounded-2xl bg-white border border-[#E2E8F0] overflow-hidden">
+            <Pagination page={productsPage} pageSize={PAGE_SIZE} total={productsTotal} loading={loadingProducts} onPageChange={setProductsPage} label="products" />
           </div>
         </div>
       )}
@@ -1403,6 +1371,7 @@ export function InventoryWorkspace({
                 </table>
               </div>
             )}
+            <Pagination page={lowStockPage} pageSize={PAGE_SIZE} total={lowStockTotal} onPageChange={setLowStockPage} label="items" />
           </div>
         </div>
       )}
@@ -1418,7 +1387,7 @@ export function InventoryWorkspace({
               <label className="block text-[11px] font-bold text-[#64748B] mb-1">
                 Product
               </label>
-              <select
+              <Select
                 value={historyProductFilter}
                 onChange={(e) => setHistoryProductFilter(e.target.value)}
                 className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#7C3AED]"
@@ -1429,7 +1398,7 @@ export function InventoryWorkspace({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
@@ -1437,12 +1406,7 @@ export function InventoryWorkspace({
                 Date
               </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="date"
-                  value={historyDateFilter}
-                  onChange={(e) => setHistoryDateFilter(e.target.value)}
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#7C3AED]"
-                />
+                <DateInput value={historyDateFilter} onChange={(v) => setHistoryDateFilter(v)} />
                 {historyDateFilter && (
                   <button
                     type="button"
@@ -1459,7 +1423,7 @@ export function InventoryWorkspace({
               <label className="block text-[11px] font-bold text-[#64748B] mb-1">
                 Reason
               </label>
-              <select
+              <Select
                 value={historyReasonFilter}
                 onChange={(e) => setHistoryReasonFilter(e.target.value)}
                 className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#7C3AED]"
@@ -1469,7 +1433,7 @@ export function InventoryWorkspace({
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -1534,6 +1498,7 @@ export function InventoryWorkspace({
                 </tbody>
               </table>
             </div>
+            <Pagination page={historyPage} pageSize={PAGE_SIZE} total={movementsTotal} loading={loadingHistory} onPageChange={setHistoryPage} label="records" />
           </div>
         </div>
       )}
@@ -1592,7 +1557,7 @@ export function InventoryWorkspace({
                       + New
                     </button>
                   </div>
-                  <select
+                  <Select
                     value={productForm.categoryId}
                     onChange={(e) =>
                       setProductForm({ ...productForm, categoryId: e.target.value })
@@ -1605,14 +1570,14 @@ export function InventoryWorkspace({
                         {c.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-[#334155] font-bold mb-1">
                     Unit
                   </label>
-                  <select
+                  <Select
                     value={productForm.unit}
                     onChange={(e) =>
                       setProductForm({ ...productForm, unit: e.target.value })
@@ -1624,7 +1589,7 @@ export function InventoryWorkspace({
                         {u.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -1703,100 +1668,49 @@ export function InventoryWorkspace({
                 </div>
               </div>
 
-              {/* Advanced Options Toggle */}
-              <div className="pt-1 border-t border-[#F1F5F9]">
-                <button
-                  type="button"
-                  onClick={() => setShowAdvancedProductOptions((v) => !v)}
-                  className="w-full flex items-center justify-between py-2 text-xs font-bold text-[#64748B] hover:text-[#0F172A] cursor-pointer"
-                >
-                  <span>Advanced Options (SKU, Barcode, Brand, Batch/Expiry)</span>
-                  {showAdvancedProductOptions ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </button>
-
-                {showAdvancedProductOptions && (
-                  <div className="space-y-3 pt-2 pb-1">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-[#64748B] font-semibold mb-1">
-                          Brand (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g. L'Oreal"
-                          value={productForm.brand}
-                          onChange={(e) =>
-                            setProductForm({ ...productForm, brand: e.target.value })
-                          }
-                          className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-[#64748B] font-semibold mb-1">
-                          SKU (Auto-generated if empty)
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Optional SKU"
-                          value={productForm.sku}
-                          onChange={(e) =>
-                            setProductForm({ ...productForm, sku: e.target.value })
-                          }
-                          className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs text-[#64748B] font-semibold mb-1">
-                        Barcode (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Scan or type barcode"
-                        value={productForm.barcode}
-                        onChange={(e) =>
-                          setProductForm({ ...productForm, barcode: e.target.value })
-                        }
-                        className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs text-[#64748B] font-semibold mb-1">
-                        Description (Optional)
-                      </label>
-                      <textarea
-                        rows={2}
-                        placeholder="Notes about this product..."
-                        value={productForm.description}
-                        onChange={(e) =>
-                          setProductForm({ ...productForm, description: e.target.value })
-                        }
-                        className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] resize-none"
-                      />
-                    </div>
-
-                    <label className="flex items-center gap-2 text-xs text-[#334155] cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={productForm.trackBatches}
-                        onChange={(e) =>
-                          setProductForm({
-                            ...productForm,
-                            trackBatches: e.target.checked,
-                          })
-                        }
-                        className="rounded accent-[#7C3AED]"
-                      />
-                      <span>Enable batch &amp; expiry date tracking for this product</span>
+              {/* Brand, Expiry Date & Description */}
+              <div className="space-y-3 pt-3 border-t border-[#F1F5F9]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-[#64748B] font-semibold mb-1">
+                      Brand (Optional)
                     </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. L'Oreal"
+                      value={productForm.brand}
+                      onChange={(e) =>
+                        setProductForm({ ...productForm, brand: e.target.value })
+                      }
+                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
+                    />
                   </div>
-                )}
+                  <div>
+                    <label className="block text-xs text-[#64748B] font-semibold mb-1">
+                      Expiry Date (Optional)
+                    </label>
+                    <DateInput value={productForm.expiryDate} onChange={(v) => setProductForm({
+                          ...productForm,
+                          expiryDate: v,
+                          trackBatches: v ? true : productForm.trackBatches,
+                        })} />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-[#64748B] font-semibold mb-1">
+                    Description (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Notes about this product..."
+                    value={productForm.description}
+                    onChange={(e) =>
+                      setProductForm({ ...productForm, description: e.target.value })
+                    }
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] resize-none"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0]">
@@ -1891,7 +1805,7 @@ export function InventoryWorkspace({
                 <label className="block text-[#334155] font-bold mb-1">
                   Reason
                 </label>
-                <select
+                <Select
                   value={addStockForm.reason}
                   onChange={(e) =>
                     setAddStockForm({ ...addStockForm, reason: e.target.value })
@@ -1903,7 +1817,7 @@ export function InventoryWorkspace({
                       {r}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {addStockForm.reason === "Other" && (
@@ -1928,7 +1842,7 @@ export function InventoryWorkspace({
                   Supplier <span className="font-normal text-[#64748B]">(Optional)</span>
                 </label>
                 {suppliers.length > 0 ? (
-                  <select
+                  <Select
                     value={addStockForm.supplierId}
                     onChange={(e) =>
                       setAddStockForm({ ...addStockForm, supplierId: e.target.value })
@@ -1941,7 +1855,7 @@ export function InventoryWorkspace({
                         {s.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
                   <input
                     type="text"
@@ -1976,14 +1890,7 @@ export function InventoryWorkspace({
                     <label className="block text-xs text-[#64748B] font-semibold mb-1">
                       Expiry Date (Optional)
                     </label>
-                    <input
-                      type="date"
-                      value={addStockForm.expiryDate}
-                      onChange={(e) =>
-                        setAddStockForm({ ...addStockForm, expiryDate: e.target.value })
-                      }
-                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
-                    />
+                    <DateInput value={addStockForm.expiryDate} onChange={(v) => setAddStockForm({ ...addStockForm, expiryDate: v })} />
                   </div>
                 </div>
               ) : (
@@ -2069,7 +1976,7 @@ export function InventoryWorkspace({
                 <label className="block text-[#334155] font-bold mb-1">
                   Reason
                 </label>
-                <select
+                <Select
                   value={useStockForm.reason}
                   onChange={(e) =>
                     setUseStockForm({ ...useStockForm, reason: e.target.value })
@@ -2081,7 +1988,7 @@ export function InventoryWorkspace({
                       {r}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {useStockForm.reason === "Other" && (
@@ -2288,7 +2195,7 @@ export function InventoryWorkspace({
                 <div className="grid grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-[#334155] font-bold mb-1">Category</label>
-                    <select
+                    <Select
                       value={editProductForm.categoryId}
                       onChange={(e) =>
                         setEditProductForm({ ...editProductForm, categoryId: e.target.value })
@@ -2301,11 +2208,11 @@ export function InventoryWorkspace({
                           {c.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block text-[#334155] font-bold mb-1">Unit</label>
-                    <select
+                    <Select
                       value={editProductForm.unit}
                       onChange={(e) =>
                         setEditProductForm({ ...editProductForm, unit: e.target.value })
@@ -2317,7 +2224,7 @@ export function InventoryWorkspace({
                           {u.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
@@ -2375,66 +2282,54 @@ export function InventoryWorkspace({
                   </div>
                 </div>
 
-                <div className="pt-1 border-t border-[#F1F5F9]">
-                  <button
-                    type="button"
-                    onClick={() => setShowEditAdvanced((v) => !v)}
-                    className="w-full flex items-center justify-between py-1.5 text-xs font-bold text-[#64748B]"
-                  >
-                    <span>Advanced Options</span>
-                    {showEditAdvanced ? (
-                      <ChevronUp className="w-4 h-4" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" />
-                    )}
-                  </button>
-                  {showEditAdvanced && (
-                    <div className="space-y-3 pt-2">
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs text-[#64748B] mb-1">Brand</label>
-                          <input
-                            type="text"
-                            value={editProductForm.brand}
-                            onChange={(e) =>
-                              setEditProductForm({ ...editProductForm, brand: e.target.value })
-                            }
-                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-[#64748B] mb-1">Barcode</label>
-                          <input
-                            type="text"
-                            value={editProductForm.barcode}
-                            onChange={(e) =>
-                              setEditProductForm({
-                                ...editProductForm,
-                                barcode: e.target.value,
-                              })
-                            }
-                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs text-[#64748B] mb-1">Description</label>
-                        <textarea
-                          rows={2}
-                          value={editProductForm.description}
-                          onChange={(e) =>
-                            setEditProductForm({
-                              ...editProductForm,
-                              description: e.target.value,
-                            })
-                          }
-                          className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] resize-none"
-                        />
-                      </div>
+                <div className="space-y-3 pt-3 border-t border-[#F1F5F9]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-[#64748B] font-semibold mb-1">
+                        Brand (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. L'Oreal"
+                        value={editProductForm.brand}
+                        onChange={(e) =>
+                          setEditProductForm({ ...editProductForm, brand: e.target.value })
+                        }
+                        className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A]"
+                      />
                     </div>
-                  )}
-                </div>
+                    <div>
+                      <label className="block text-xs text-[#64748B] font-semibold mb-1">
+                        Expiry Date (Optional)
+                      </label>
+                      <DateInput
+                        value={editProductForm.expiryDate}
+                        onChange={(v) =>
+                          setEditProductForm({
+                            ...editProductForm,
+                            expiryDate: v,
+                            trackBatches: v ? true : editProductForm.trackBatches,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
 
+                  <div>
+                    <label className="block text-xs text-[#64748B] font-semibold mb-1">
+                      Description (Optional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="Notes about this product..."
+                      value={editProductForm.description}
+                      onChange={(e) =>
+                        setEditProductForm({ ...editProductForm, description: e.target.value })
+                      }
+                      className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] resize-none"
+                    />
+                  </div>
+                </div>
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                   <button
                     type="button"
@@ -2560,4 +2455,3 @@ export function InventoryWorkspace({
     </div>
   );
 }
-

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError, useToastSuccess } from "@/lib/useToast";
 import { useState, useEffect } from "react";
 import {
   Settings,
@@ -16,8 +18,8 @@ export default function AdminSettingsPage() {
   const [salon, setSalon] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
+  const [success, setSuccess] = useToastSuccess("Salon configuration saved successfully!");
+  const [error, setError] = useToastError();
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useToastError } from "@/lib/useToast";
 import { useState, useEffect } from "react";
 import {
   UserCheck,
@@ -33,7 +35,7 @@ export default function AdminCustomersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [form, setForm] = useState({ name: "", phone: "" });
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useToastError();
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<any | null>(null);
   const [deleteError, setDeleteError] = useState("");

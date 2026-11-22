@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useEffect, useState, useMemo } from "react";
 import {
   Truck,
@@ -123,7 +125,7 @@ export default function SuppliersPage() {
       setShowModal(false);
       fetchSuppliers();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }

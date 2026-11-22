@@ -1,5 +1,7 @@
 "use client";
 
+
+import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import {
   CreditCard,
@@ -92,7 +94,7 @@ export default function PaymentsPage() {
         fetchPayments();
       } else {
         const d = await res.json();
-        alert(d.error);
+        toast.error(d.error);
       }
     } finally {
       setSubmitting(false);

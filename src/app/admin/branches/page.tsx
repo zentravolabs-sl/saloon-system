@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { useToastError } from "@/lib/useToast";
+import toast from "react-hot-toast";
 import { useState, useEffect } from "react";
 import {
   Building2,
@@ -65,7 +69,7 @@ export default function AdminBranchesPage() {
   const [email, setEmail] = useState("");
   const [bookingInterval, setBookingInterval] = useState(30);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useToastError();
 
   // Schedule Modal
   const [scheduleBranch, setScheduleBranch] = useState<any | null>(null);
@@ -160,7 +164,7 @@ export default function AdminBranchesPage() {
         fetchBranches();
       }
     } catch {
-      alert("Failed to toggle status");
+      toast.error("Failed to toggle status");
     }
   };
 
@@ -296,7 +300,7 @@ export default function AdminBranchesPage() {
         setClosures((prev) => prev.filter((c) => c.id !== closureId));
       }
     } catch {
-      alert("Failed to delete closure");
+      toast.error("Failed to delete closure");
     }
   };
 
