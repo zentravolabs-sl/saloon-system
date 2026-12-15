@@ -58,7 +58,10 @@ const styles: StylesConfig<Opt, false> = {
 };
 
 interface SelectProps {
-  value: string;
+  value: string | number;
+  required?: boolean;
+  id?: string;
+  name?: string;
   onChange: (e: { target: { value: string } }) => void;
   children?: ReactNode;
   className?: string;
@@ -71,7 +74,7 @@ interface SelectProps {
 export function Select({ value, onChange, children, className, disabled, placeholder, ...rest }: SelectProps) {
   const options = useMemo(() => extractOptions(children), [children]);
   const instanceId = useId();
-  const selected = options.find((o) => o.value === value) ?? null;
+  const selected = options.find((o) => o.value === String(value)) ?? null;
   return (
     <div className={className?.includes("w-full") ? "w-full" : "min-w-[160px]"}>
       <ReactSelect<Opt, false>
@@ -120,7 +123,7 @@ export function DateInput({ value, onChange, placeholder = "Select date", classN
       dateFormat="yyyy-MM-dd"
       placeholderText={placeholder}
       minDate={minDate}
-      portalId="datepicker-portal"
+      popperProps={{ strategy: "fixed" }}
       showMonthDropdown
       showYearDropdown
       dropdownMode="select"
@@ -133,6 +136,82 @@ export function DateInput({ value, onChange, placeholder = "Select date", classN
   );
 }
 
+const fieldCls =
+  "w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#7C3AED]";
+
+interface FieldProps {
+  value?: string;
+  onChange?: (e: { target: { value: string } }) => void;
+  className?: string;
+  id?: string;
+  required?: boolean;
+  disabled?: boolean;
+  placeholder?: string;
+  min?: string;
+  max?: string;
+}
+
+/** Drop-in replacement for <input type="date"> backed by react-datepicker (value/onChange(e) API). */
+export function DateField({ value = "", onChange, className, id, required, disabled, placeholder = "Select date", min, max }: FieldProps) {
+  return (
+    <DatePicker
+      id={id}
+      selected={toDate(value)}
+      onChange={(d: Date | null) => onChange?.({ target: { value: toStr(d) } })}
+      dateFormat="yyyy-MM-dd"
+      placeholderText={placeholder}
+      minDate={min ? toDate(min) ?? undefined : undefined}
+      maxDate={max ? toDate(max) ?? undefined : undefined}
+      required={required}
+      disabled={disabled}
+      autoComplete="off"
+      popperProps={{ strategy: "fixed" }}
+      showMonthDropdown
+      showYearDropdown
+      dropdownMode="select"
+      wrapperClassName="w-full"
+      className={className ?? fieldCls}
+    />
+  );
+}
+
+function toTime(v: string): Date | null {
+  const m = /^(\d{2}):(\d{2})/.exec(v);
+  if (!m) return null;
+  const d = new Date();
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return d;
+}
+
+/** Drop-in replacement for <input type="time"> backed by react-datepicker (HH:mm strings). */
+export function TimeField({ value = "", onChange, className, id, required, disabled, placeholder = "Select time" }: FieldProps) {
+  return (
+    <DatePicker
+      id={id}
+      selected={toTime(value)}
+      onChange={(d: Date | null) =>
+        onChange?.({
+          target: {
+            value: d ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "",
+          },
+        })
+      }
+      showTimeSelect
+      showTimeSelectOnly
+      timeIntervals={15}
+      timeCaption="Time"
+      dateFormat="HH:mm"
+      timeFormat="HH:mm"
+      placeholderText={placeholder}
+      required={required}
+      disabled={disabled}
+      autoComplete="off"
+      popperProps={{ strategy: "fixed" }}
+      wrapperClassName="w-full"
+      className={className ?? fieldCls}
+    />
+  );
+}
 
 interface PaginationProps {
   page: number;

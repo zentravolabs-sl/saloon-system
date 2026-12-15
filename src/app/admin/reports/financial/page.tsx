@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, DateField } from "@/components/admin/FormControls";
+
 import { useEffect, useState, useMemo } from "react";
 import {
   TrendingUp,
@@ -188,15 +190,15 @@ export default function FinancialReportPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-[#8B5CF6]" />
-            <input
-              type="date"
+            <DateField
+              
               value={from}
               onChange={(e) => setFrom(e.target.value)}
               className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs text-[#0F172A]"
             />
             <span className="text-xs text-[var(--text-muted)]">to</span>
-            <input
-              type="date"
+            <DateField
+              
               value={to}
               onChange={(e) => setTo(e.target.value)}
               className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs text-[#0F172A]"
@@ -205,7 +207,7 @@ export default function FinancialReportPage() {
 
           <div className="flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-[#6D28D9]" />
-            <select
+            <Select
               value={selectedBranchId}
               onChange={(e) => setSelectedBranchId(e.target.value)}
               className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs text-[#0F172A] focus:outline-none"
@@ -214,7 +216,7 @@ export default function FinancialReportPage() {
               {branches.map((b) => (
                 <option key={b.id} value={b.id} className="bg-white">{b.name}</option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <button

@@ -1,5 +1,7 @@
 "use client";
 
+import { DateField, TimeField } from "./FormControls";
+
 
 import { useToastError } from "@/lib/useToast";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
@@ -922,9 +924,9 @@ export function NewBookingModal({
                     </button>
                   </div>
                 </div>
-                <input
+                <DateField
                   id="booking-date-input"
-                  type="date"
+                  
                   required
                   value={bookingDate}
                   onChange={(e) => setBookingDate(e.target.value)}
@@ -941,9 +943,9 @@ export function NewBookingModal({
                   <Clock className="w-3.5 h-3.5 text-[#6D28D9]" />
                   <span>6. Time</span>
                 </label>
-                <input
+                <TimeField
                   id="booking-time-input"
-                  type="time"
+                  
                   required
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}

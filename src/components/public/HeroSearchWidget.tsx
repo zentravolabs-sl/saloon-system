@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, DateField } from "@/components/admin/FormControls";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -89,7 +91,7 @@ export function HeroSearchWidget({ salons }: { salons: SalonOption[] }) {
             <MapPin className="w-3 h-3 text-[#7C3AED]" />
             <span>Area / District</span>
           </label>
-          <select
+          <Select
             value={selectedCity}
             onChange={(e) => {
               setSelectedCity(e.target.value);
@@ -106,7 +108,7 @@ export function HeroSearchWidget({ salons }: { salons: SalonOption[] }) {
                 📍 {c}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Salon Selector */}
@@ -115,7 +117,7 @@ export function HeroSearchWidget({ salons }: { salons: SalonOption[] }) {
             <Sparkles className="w-3 h-3 text-[#EC4899]" />
             <span>Salon / Studio</span>
           </label>
-          <select
+          <Select
             value={selectedSalonId}
             onChange={(e) => {
               setSelectedSalonId(e.target.value);
@@ -132,7 +134,7 @@ export function HeroSearchWidget({ salons }: { salons: SalonOption[] }) {
                 {salon.city ? ` (${salon.city})` : ""}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Branch / Location Selector */}
@@ -141,7 +143,7 @@ export function HeroSearchWidget({ salons }: { salons: SalonOption[] }) {
             <Building2 className="w-3 h-3 text-[#0EA5E9]" />
             <span>Branch</span>
           </label>
-          <select
+          <Select
             value={selectedBranchId}
             onChange={(e) => setSelectedBranchId(e.target.value)}
             className="bg-transparent text-sm font-bold text-[#0F172A] focus:outline-none cursor-pointer truncate"
@@ -155,7 +157,7 @@ export function HeroSearchWidget({ salons }: { salons: SalonOption[] }) {
                 {b.city ? ` (${b.city})` : ""}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Date Selector */}
@@ -164,8 +166,8 @@ export function HeroSearchWidget({ salons }: { salons: SalonOption[] }) {
             <CalendarIcon className="w-3 h-3 text-[#F59E0B]" />
             <span>Date</span>
           </label>
-          <input
-            type="date"
+          <DateField
+            
             value={date}
             min={new Date().toISOString().split("T")[0]}
             onChange={(e) => setDate(e.target.value)}

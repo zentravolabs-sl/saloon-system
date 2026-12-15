@@ -858,13 +858,6 @@ export function InventoryWorkspace({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Link
-            href="/admin/services"
-            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white border border-[#E2E8F0] text-[#334155] hover:text-[#6D28D9] hover:border-[#C4B5FD] shadow-xs transition-all flex items-center gap-1.5"
-          >
-            <Scissors className="w-3.5 h-3.5 text-[#7C3AED]" />
-            <span>Service Products</span>
-          </Link>
           <button
             type="button"
             onClick={() => {

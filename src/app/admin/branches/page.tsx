@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, DateField, TimeField } from "@/components/admin/FormControls";
+
 
 
 import { useToastError } from "@/lib/useToast";
@@ -523,7 +525,7 @@ export default function AdminBranchesPage() {
 
                 <div className="space-y-1">
                   <label className="text-[var(--text-secondary)] font-medium">Booking Interval</label>
-                  <select
+                  <Select
                     value={bookingInterval}
                     onChange={(e) => setBookingInterval(Number(e.target.value))}
                     className="w-full px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"
@@ -532,7 +534,7 @@ export default function AdminBranchesPage() {
                     <option value={30} className="bg-white text-[#0F172A]">30 minutes</option>
                     <option value={45} className="bg-white text-[#0F172A]">45 minutes</option>
                     <option value={60} className="bg-white text-[#0F172A]">60 minutes</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -636,8 +638,8 @@ export default function AdminBranchesPage() {
                         <div className="flex flex-wrap items-center gap-3">
                           <div className="flex items-center gap-1.5">
                             <span className="text-[var(--text-muted)]">Open:</span>
-                            <input
-                              type="time"
+                            <TimeField
+                              
                               value={sch.openTime}
                               onChange={(e) => {
                                 const updated = [...schedules];
@@ -650,8 +652,8 @@ export default function AdminBranchesPage() {
 
                           <div className="flex items-center gap-1.5">
                             <span className="text-[var(--text-muted)]">Close:</span>
-                            <input
-                              type="time"
+                            <TimeField
+                              
                               value={sch.closeTime}
                               onChange={(e) => {
                                 const updated = [...schedules];
@@ -681,8 +683,8 @@ export default function AdminBranchesPage() {
 
                             {sch.hasBreak && (
                               <div className="flex items-center gap-1">
-                                <input
-                                  type="time"
+                                <TimeField
+                                  
                                   value={sch.breakStart || "13:00"}
                                   onChange={(e) => {
                                     const updated = [...schedules];
@@ -692,8 +694,8 @@ export default function AdminBranchesPage() {
                                   className="px-1.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] font-mono text-[11px]"
                                 />
                                 <span className="text-[var(--text-muted)]">-</span>
-                                <input
-                                  type="time"
+                                <TimeField
+                                  
                                   value={sch.breakEnd || "14:00"}
                                   onChange={(e) => {
                                     const updated = [...schedules];
@@ -776,8 +778,8 @@ export default function AdminBranchesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="space-y-1">
                   <label className="text-[var(--text-muted)] font-medium">Date</label>
-                  <input
-                    type="date"
+                  <DateField
+                    
                     value={newClosureDate}
                     onChange={(e) => setNewClosureDate(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A]"
@@ -786,7 +788,7 @@ export default function AdminBranchesPage() {
 
                 <div className="space-y-1">
                   <label className="text-[var(--text-muted)] font-medium">Closure Type</label>
-                  <select
+                  <Select
                     value={newClosureType}
                     onChange={(e) => setNewClosureType(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A]"
@@ -797,7 +799,7 @@ export default function AdminBranchesPage() {
                     <option value="EMERGENCY_CLOSURE" className="bg-white text-[#0F172A]">Emergency Closure</option>
                     <option value="MAINTENANCE" className="bg-white text-[#0F172A]">Maintenance</option>
                     <option value="OTHER" className="bg-white text-[#0F172A]">Other</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -826,15 +828,15 @@ export default function AdminBranchesPage() {
                 {!newClosureFullDay && (
                   <div className="flex items-center gap-2">
                     <span className="text-[var(--text-muted)]">From:</span>
-                    <input
-                      type="time"
+                    <TimeField
+                      
                       value={newClosureStart}
                       onChange={(e) => setNewClosureStart(e.target.value)}
                       className="px-2 py-1 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] font-mono"
                     />
                     <span className="text-[var(--text-muted)]">To:</span>
-                    <input
-                      type="time"
+                    <TimeField
+                      
                       value={newClosureEnd}
                       onChange={(e) => setNewClosureEnd(e.target.value)}
                       className="px-2 py-1 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] font-mono"

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, TimeField } from "@/components/admin/FormControls";
+
 
 import { useToastError, useToastSuccess } from "@/lib/useToast";
 import { useState, useEffect } from "react";
@@ -134,7 +136,7 @@ export default function StaffSchedulesPage() {
         <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
           Select Stylist:
         </label>
-        <select
+        <Select
           value={selectedStaffId}
           onChange={(e) => setSelectedStaffId(e.target.value)}
           className="px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A] focus:outline-none"
@@ -144,7 +146,7 @@ export default function StaffSchedulesPage() {
               {st.name} ({st.specialization || "Stylist"})
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* Schedule Rows */}
@@ -188,15 +190,15 @@ export default function StaffSchedulesPage() {
                 {sch.isWorking ? (
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-[var(--text-muted)]">From:</span>
-                    <input
-                      type="time"
+                    <TimeField
+                      
                       value={sch.startTime || "09:00"}
                       onChange={(e) => updateDaySchedule(idx, "startTime", e.target.value)}
                       className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"
                     />
                     <span className="text-[var(--text-muted)]">To:</span>
-                    <input
-                      type="time"
+                    <TimeField
+                      
                       value={sch.endTime || "18:00"}
                       onChange={(e) => updateDaySchedule(idx, "endTime", e.target.value)}
                       className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"

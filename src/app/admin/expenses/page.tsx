@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, DateField } from "@/components/admin/FormControls";
+
 
 import toast from "react-hot-toast";
 import { useEffect, useState, useMemo } from "react";
@@ -486,7 +488,7 @@ export default function ExpensesPage() {
               </div>
 
               {/* Status */}
-              <select
+              <Select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -498,10 +500,10 @@ export default function ExpensesPage() {
                 <option value="PENDING" className="bg-white">Pending</option>
                 <option value="APPROVED" className="bg-white">Approved</option>
                 <option value="REJECTED" className="bg-white">Rejected</option>
-              </select>
+              </Select>
 
               {/* Branch */}
-              <select
+              <Select
                 value={branchFilter}
                 onChange={(e) => {
                   setBranchFilter(e.target.value);
@@ -513,10 +515,10 @@ export default function ExpensesPage() {
                 {branches.map((b) => (
                   <option key={b.id} value={b.id} className="bg-white">{b.name}</option>
                 ))}
-              </select>
+              </Select>
 
               {/* Category */}
-              <select
+              <Select
                 value={categoryFilter}
                 onChange={(e) => {
                   setCategoryFilter(e.target.value);
@@ -528,19 +530,19 @@ export default function ExpensesPage() {
                 {categories.map((c) => (
                   <option key={c.id} value={c.id} className="bg-white">{c.name}</option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="flex items-center gap-2">
-              <input
-                type="date"
+              <DateField
+                
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#8B5CF6]"
               />
               <span className="text-xs text-[var(--text-muted)]">to</span>
-              <input
-                type="date"
+              <DateField
+                
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#8B5CF6]"
@@ -868,7 +870,7 @@ export default function ExpensesPage() {
               {/* 1. Category */}
               <div>
                 <label className="block text-[#0F172A] mb-1 font-bold text-sm">Category *</label>
-                <select
+                <Select
                   required
                   value={expenseForm.categoryId}
                   onChange={(e) => setExpenseForm({ ...expenseForm, categoryId: e.target.value })}
@@ -878,7 +880,7 @@ export default function ExpensesPage() {
                   {categories.map((c) => (
                     <option key={c.id} value={c.id} className="bg-white">{c.name}</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* 2. Amount */}
@@ -912,8 +914,8 @@ export default function ExpensesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[#0F172A] mb-1 font-bold text-sm">Date</label>
-                  <input
-                    type="date"
+                  <DateField
+                    
                     value={expenseForm.date}
                     onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-[#0F172A] text-sm focus:outline-none focus:border-[#8B5CF6]"
@@ -921,7 +923,7 @@ export default function ExpensesPage() {
                 </div>
                 <div>
                   <label className="block text-[#0F172A] mb-1 font-bold text-sm">Payment Method</label>
-                  <select
+                  <Select
                     value={expenseForm.paymentMethod}
                     onChange={(e) => setExpenseForm({ ...expenseForm, paymentMethod: e.target.value })}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-[#0F172A] text-sm focus:outline-none focus:border-[#8B5CF6]"
@@ -930,7 +932,7 @@ export default function ExpensesPage() {
                     <option value="CARD" className="bg-white">Card</option>
                     <option value="BANK" className="bg-white">Bank Transfer</option>
                     <option value="ONLINE" className="bg-white">Online</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -943,7 +945,7 @@ export default function ExpensesPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[var(--text-muted)] mb-1 font-semibold">Branch (Optional)</label>
-                      <select
+                      <Select
                         value={expenseForm.branchId}
                         onChange={(e) => setExpenseForm({ ...expenseForm, branchId: e.target.value })}
                         className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-[#0F172A] focus:outline-none focus:border-[#8B5CF6]"
@@ -952,7 +954,7 @@ export default function ExpensesPage() {
                         {branches.map((b) => (
                           <option key={b.id} value={b.id} className="bg-white">{b.name}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-[var(--text-muted)] mb-1 font-semibold">Vendor / Supplier</label>
@@ -1098,7 +1100,7 @@ export default function ExpensesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">Category *</label>
-                  <select
+                  <Select
                     required
                     value={recurringForm.categoryId}
                     onChange={(e) => setRecurringForm({ ...recurringForm, categoryId: e.target.value })}
@@ -1108,7 +1110,7 @@ export default function ExpensesPage() {
                     {categories.map((c) => (
                       <option key={c.id} value={c.id} className="bg-white">{c.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">Amount (LKR) *</label>
@@ -1125,7 +1127,7 @@ export default function ExpensesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">Frequency</label>
-                  <select
+                  <Select
                     value={recurringForm.frequency}
                     onChange={(e) => setRecurringForm({ ...recurringForm, frequency: e.target.value })}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-[#0F172A]"
@@ -1134,12 +1136,12 @@ export default function ExpensesPage() {
                     <option value="WEEKLY" className="bg-white">Weekly</option>
                     <option value="QUARTERLY" className="bg-white">Quarterly</option>
                     <option value="YEARLY" className="bg-white">Yearly</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">Start Date</label>
-                  <input
-                    type="date"
+                  <DateField
+                    
                     value={recurringForm.startDate}
                     onChange={(e) => setRecurringForm({ ...recurringForm, startDate: e.target.value })}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-[#0F172A]"

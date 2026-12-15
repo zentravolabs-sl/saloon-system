@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, DateField } from "@/components/admin/FormControls";
+
 
 import toast from "react-hot-toast";
 import { useEffect, useState, useMemo } from "react";
@@ -289,7 +291,7 @@ export default function PurchaseOrdersPage() {
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[#8B5CF6]"
@@ -299,7 +301,7 @@ export default function PurchaseOrdersPage() {
           <option value="ORDERED" className="bg-white">Ordered</option>
           <option value="RECEIVED" className="bg-white">Received</option>
           <option value="CANCELLED" className="bg-white">Cancelled</option>
-        </select>
+        </Select>
       </div>
 
       {/* Purchase Orders Table */}
@@ -412,7 +414,7 @@ export default function PurchaseOrdersPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1 font-semibold">Supplier *</label>
-                  <select
+                  <Select
                     required
                     value={poForm.supplierId}
                     onChange={(e) => setPoForm({ ...poForm, supplierId: e.target.value })}
@@ -422,12 +424,12 @@ export default function PurchaseOrdersPage() {
                     {suppliers.map((s) => (
                       <option key={s.id} value={s.id} className="bg-white">{s.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1 font-semibold">Delivery Branch</label>
-                  <select
+                  <Select
                     value={poForm.branchId}
                     onChange={(e) => setPoForm({ ...poForm, branchId: e.target.value })}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-[#0F172A]"
@@ -436,13 +438,13 @@ export default function PurchaseOrdersPage() {
                     {branches.map((b) => (
                       <option key={b.id} value={b.id} className="bg-white">{b.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1 font-semibold">Expected Delivery</label>
-                  <input
-                    type="date"
+                  <DateField
+                    
                     value={poForm.expectedDeliveryDate}
                     onChange={(e) => setPoForm({ ...poForm, expectedDeliveryDate: e.target.value })}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-[#0F172A]"
@@ -468,7 +470,7 @@ export default function PurchaseOrdersPage() {
                   {poForm.items.map((row, idx) => (
                     <div key={idx} className="flex items-center gap-2 bg-[#F8FAFC] p-2 rounded-xl border border-[#E2E8F0]">
                       <div className="flex-1">
-                        <select
+                        <Select
                           required
                           value={row.productId}
                           onChange={(e) => handleProductSelect(idx, e.target.value)}
@@ -480,7 +482,7 @@ export default function PurchaseOrdersPage() {
                               {p.name} ({p.sku})
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="w-24">
@@ -625,8 +627,8 @@ export default function PurchaseOrdersPage() {
                       </div>
                       <div>
                         <label className="block text-[10px] text-[var(--text-muted)] mb-1">Expiry Date</label>
-                        <input
-                          type="date"
+                        <DateField
+                          
                           value={gi.expiryDate}
                           onChange={(e) => {
                             const updated = [...grnItems];

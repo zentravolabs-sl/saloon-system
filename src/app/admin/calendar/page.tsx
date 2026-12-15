@@ -1,5 +1,7 @@
 "use client";
 
+import { DateField } from "@/components/admin/FormControls";
+
 import { useState, useEffect } from "react";
 import {
   Calendar as CalendarIcon,
@@ -91,8 +93,8 @@ export default function AdminCalendarPage() {
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <input
-              type="date"
+            <DateField
+              
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               className="px-2 py-1 bg-transparent text-xs font-bold text-[#0F172A] focus:outline-none"

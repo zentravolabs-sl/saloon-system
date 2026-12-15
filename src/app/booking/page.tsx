@@ -1,5 +1,7 @@
 "use client";
 
+import { DateField } from "@/components/admin/FormControls";
+
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PublicNavbar } from "@/components/public/PublicNavbar";
@@ -1073,8 +1075,8 @@ function BookingWizard() {
               <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
                 Appointment Date
               </label>
-              <input
-                type="date"
+              <DateField
+                
                 min={new Date().toISOString().split("T")[0]}
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, DateField, TimeField } from "@/components/admin/FormControls";
+
 
 import { useToastError } from "@/lib/useToast";
 import { useState, useEffect } from "react";
@@ -228,7 +230,7 @@ export default function StaffLeavesPage() {
             <form onSubmit={handleCreateLeave} className="space-y-3.5 text-xs">
               <div className="space-y-1">
                 <label className="text-[var(--text-secondary)] font-medium">Stylist *</label>
-                <select
+                <Select
                   value={staffId}
                   onChange={(e) => setStaffId(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"
@@ -238,13 +240,13 @@ export default function StaffLeavesPage() {
                       {st.name} ({st.specialization || "Stylist"})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[var(--text-secondary)] font-medium">Leave Type</label>
-                  <select
+                  <Select
                     value={leaveType}
                     onChange={(e) => setLeaveType(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"
@@ -254,7 +256,7 @@ export default function StaffLeavesPage() {
                     <option value="PERSONAL" className="bg-white text-[#0F172A]">Personal Leave</option>
                     <option value="EMERGENCY" className="bg-white text-[#0F172A]">Emergency Leave</option>
                     <option value="OTHER" className="bg-white text-[#0F172A]">Other</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="space-y-1 flex flex-col justify-end">
@@ -272,8 +274,8 @@ export default function StaffLeavesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[var(--text-secondary)] font-medium">Start Date</label>
-                  <input
-                    type="date"
+                  <DateField
+                    
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
@@ -284,8 +286,8 @@ export default function StaffLeavesPage() {
                 {isFullDay ? (
                   <div className="space-y-1">
                     <label className="text-[var(--text-secondary)] font-medium">End Date</label>
-                    <input
-                      type="date"
+                    <DateField
+                      
                       required
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
@@ -296,8 +298,8 @@ export default function StaffLeavesPage() {
                   <div className="grid grid-cols-2 gap-1.5">
                     <div className="space-y-1">
                       <label className="text-[var(--text-secondary)] font-medium">From</label>
-                      <input
-                        type="time"
+                      <TimeField
+                        
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
                         className="w-full px-2 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"
@@ -305,8 +307,8 @@ export default function StaffLeavesPage() {
                     </div>
                     <div className="space-y-1">
                       <label className="text-[var(--text-secondary)] font-medium">To</label>
-                      <input
-                        type="time"
+                      <TimeField
+                        
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
                         className="w-full px-2 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"

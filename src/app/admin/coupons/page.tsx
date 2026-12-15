@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, DateField } from "@/components/admin/FormControls";
+
 
 import { useToastError } from "@/lib/useToast";
 import { useState, useEffect } from "react";
@@ -224,14 +226,14 @@ export default function AdminCouponsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[var(--text-secondary)] font-medium">Type</label>
-                  <select
+                  <Select
                     value={discountType}
                     onChange={(e) => setDiscountType(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"
                   >
                     <option value="PERCENTAGE" className="bg-white text-[#0F172A]">Percentage (%)</option>
                     <option value="FIXED" className="bg-white text-[#0F172A]">Fixed Amount (LKR)</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="space-y-1">
@@ -270,8 +272,8 @@ export default function AdminCouponsPage() {
 
               <div className="space-y-1">
                 <label className="text-[var(--text-secondary)] font-medium">Valid Until</label>
-                <input
-                  type="date"
+                <DateField
+                  
                   value={validUntil}
                   onChange={(e) => setValidUntil(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] focus:outline-none"
